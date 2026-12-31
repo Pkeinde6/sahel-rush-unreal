@@ -1,0 +1,24 @@
+SAHEL RUSH SOUS UNREAL
+
+Ou en est le jeu
+- Le quartier du Plateau est exporte, et importer.py le reconstruit dans Unreal.
+- La conduite du jeu est portee en C++ : projet/Source/SahelRush/Conduite.h
+  Elle se teste sans Unreal : essais/essayer.bat
+- La voiture (Voiture.cpp) n a encore jamais ete compilee avec Unreal.
+
+Voie 1 : GitHub construit gratuitement (.github/workflows/unreal.yml)
+  1. Relier le compte Epic au compte GitHub (unrealengine.com, comptes lies), accepter l invitation EpicGames.
+  2. Creer un jeton GitHub classique, droit read:packages seulement.
+  3. Le mettre dans le depot, secret EPIC_GHCR_TOKEN. Le depot doit etre public.
+  Resultat : compilation et import verifies. On ne peut pas y jouer.
+
+Voie 2 : machine louee, pour jouer
+  1. Il faut environ 100 Go libres : Unreal, plus Visual Studio pour la voiture.
+  2. Installer Unreal avec Epic Games Launcher.
+  3. Quartier seul : "2 - Construire Dakar.bat".
+     Avec la voiture : ouvrir projet/SahelRushConduite.uproject, accepter la compilation,
+     puis Outils > Executer un script Python > projet/Content/Python/importer.py
+
+Touches : fleches ou ZQSD, espace = frein a main, maj = nitro, R = revenir au depart.
+
+Droits : la Ferrari (export/ferrari_*.glb) n a pas de licence confirmee. Ne pas la publier.

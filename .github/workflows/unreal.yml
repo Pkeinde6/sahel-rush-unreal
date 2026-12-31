@@ -1,0 +1,54 @@
+# Compile la conduite et construit le quartier dans l image officielle d Epic, sans serveur loue.
+# A regler avant : compte Epic relie a GitHub, depot PUBLIC (le disque d un depot prive est trop petit),
+# secret EPIC_GHCR_TOKEN (jeton classique, droit read:packages seulement).
+name: Unreal
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      IMAGE: ghcr.io/epicgames/unreal-engine:dev-slim-5.8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Faire de la place
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo docker image prune -af > /dev/null
+          df -h /
+      - name: Essais de la conduite
+        run: g++ -std=c++20 -O2 -Wall -Wshadow essais/essai_conduite.cpp -o /tmp/essai && /tmp/essai
+      - name: Prendre Unreal
+        env:
+          JETON: ${{ secrets.EPIC_GHCR_TOKEN }}
+        run: |
+          test -n "$JETON" || { echo "::error::secret EPIC_GHCR_TOKEN absent"; exit 1; }
+          echo "$JETON" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
+          docker pull -q "$IMAGE"
+          df -h /
+      - name: Compiler
+        run: |
+          sed -i 's/"EngineAssociation": "[^"]*"/"EngineAssociation": "5.8"/' projet/SahelRushConduite.uproject
+          chmod -R a+rwX .
+          docker run --rm -v "$PWD:/jeu" "$IMAGE" bash -c '
+            set -e
+            cd /home/ue4/UnrealEngine
+            Engine/Build/BatchFiles/Linux/Build.sh SahelRushEditor Linux Development -project=/jeu/projet/SahelRushConduite.uproject -waitmutex'
+      - name: Construire le quartier
+        run: |
+          docker run --rm -v "$PWD:/jeu" "$IMAGE" bash -c '
+            cd /home/ue4/UnrealEngine
+            timeout 3600 Engine/Binaries/Linux/UnrealEditor-Cmd /jeu/projet/SahelRushConduite.uproject -ExecutePythonScript=/jeu/projet/Content/Python/importer.py -nullrhi -unattended -nosplash -stdout' > import.log 2>&1 || true
+          cat resultat-import.txt
+          grep -q TERMINE resultat-import.txt
+      - name: Garder le resultat
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dakar-unreal
+          path: |
+            import.log
+            resultat-import.txt
+            projet/Content/Dakar

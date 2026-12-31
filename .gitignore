@@ -1,0 +1,15 @@
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+projet/Content/Dakar/
+resultat-import.txt
+import.log
+CLAUDE.md
+CLAUDE.local.md
+MEMORY.md
+.claude/
+PLAN.txt
+__pycache__/
+# licence non confirmee
+export/ferrari_*.glb
