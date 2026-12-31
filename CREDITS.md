@@ -23,6 +23,7 @@ Modèles modifiés pour le jeu : allégés, recolorés, matières simplifiées.
 - Charrette de fruits : https://sketchfab.com/3d-models/low-poly-african-market-cartfruit-vendor-stall-36fd56fd2be5498faf90ee72e52fbe8f
 - Dakar Dem Dikk : « Busscar Ecoss MB OF-1721 – FULL » par QCY : https://sketchfab.com/3d-models/db6df9e45e17418c9f191f81af27bbcf
 - bus Tata : « 2008 Ashok Leyland Viking Bus » par Kevin studio Ltd : https://sketchfab.com/3d-models/4daaa992332f43419f85783a120cea44
+- « Ndiaga Niaye low poly » par gamehubgamehubsenegal : https://sketchfab.com/3d-models/ndiaga-niaye-low-poly-add34c4aeaee4626830816871e935c9f
 - taxi et clando : « 2009 Dacia Logan » par Dave Love SketchFab : https://sketchfab.com/3d-models/bd250be9928342a9b6f632d80da1fdc3
 - berline : « 2017 Hyundai Sonata Hybrid » par m3ika : https://sketchfab.com/3d-models/c435ef02b27140e2a5f800c622bb4c04
 - berline : « Mercedes-Benz C-Class 2020 » par ItsDiyor : https://sketchfab.com/3d-models/19d59344b7554e6ab614a6cc02e7ad0a
@@ -31,3 +32,7 @@ Modèles modifiés pour le jeu : allégés, recolorés, matières simplifiées.
 - pick-up : « 1997-2004 Nissan Navara (Nissan Frontier) D22 » par DCP (@Danzell.Cayabyab) : https://sketchfab.com/3d-models/c33cf3349fa54e3d8a3f004d443887a0
 
 Les noms et les formes des véhicules appartiennent à leurs constructeurs.
+
+## Passants
+
+Microsoft Rocketbox Avatar Library, licence MIT : export/gens/LICENCE-ROCKETBOX.txt. Tenues reteintes et poses de marche reprises du jeu.

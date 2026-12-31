@@ -1,23 +1,33 @@
 SAHEL RUSH SOUS UNREAL
 
 Ou en est le jeu
-- Le quartier du Plateau est exporte, et importer.py le reconstruit dans Unreal.
-- La conduite du jeu est portee en C++ : projet/Source/SahelRush/Conduite.h
-  Elle se teste sans Unreal : essais/essayer.bat
-- La voiture (Voiture.cpp) n a encore jamais ete compilee avec Unreal.
+- Le quartier du Plateau est exporte, et importer.py le reconstruit dans Unreal :
+  facades, arbres, voitures garees, mobilier, cables, bordures.
+- La conduite est portee en C++ : projet/Source/SahelRush/Conduite.h
+- La circulation et les passants aussi : projet/Source/SahelRush/Circulation.h
+- Les deux se testent sans Unreal : essais/essayer.bat et essais/essayer-rue.bat
+- Rien n a encore ete compile avec le vrai Unreal : c est le but de la verification sur Vagon.
 
-Voie 1 : GitHub construit gratuitement (.github/workflows/unreal.yml)
-  1. Relier le compte Epic au compte GitHub (unrealengine.com, comptes lies), accepter l invitation EpicGames.
-  2. Creer un jeton GitHub classique, droit read:packages seulement.
-  3. Le mettre dans le depot, secret EPIC_GHCR_TOKEN. Le depot doit etre public.
-  Resultat : compilation et import verifies. On ne peut pas y jouer.
+Verification sur Vagon, dans l ordre
+  0. Le disque : il faut environ 100 Go libres (Unreal, puis Visual Studio pour le C++).
+     Verifier la place AVANT de telecharger.
+  1. Telecharger le depot : github.com/Pkeinde6/sahel-rush-unreal, bouton Code, Download ZIP.
+  2. Installer Unreal avec Epic Games Launcher, et Visual Studio avec l option "Developpement de jeux en C++".
+  3. Ouvrir projet/SahelRushConduite.uproject et accepter la compilation.
+     Si elle refuse : garder le texte de l erreur, il suffit pour corriger.
+  4. Outils > Executer un script Python > projet/Content/Python/importer.py
+     Le compte rendu est dans resultat-import.txt. La derniere ligne doit etre TERMINE.
+  5. Ouvrir le niveau Dakar/Plateau et appuyer sur Jouer.
+  Sans Visual Studio : "2 - Construire Dakar.bat" fait le quartier seul, sans voiture ni passants.
+  6. Eteindre la machine.
 
-Voie 2 : machine louee, pour jouer
-  1. Il faut environ 100 Go libres : Unreal, plus Visual Studio pour la voiture.
-  2. Installer Unreal avec Epic Games Launcher.
-  3. Quartier seul : "2 - Construire Dakar.bat".
-     Avec la voiture : ouvrir projet/SahelRushConduite.uproject, accepter la compilation,
-     puis Outils > Executer un script Python > projet/Content/Python/importer.py
+A regarder pendant l essai
+  - la voiture roule et ne traverse pas les murs ;
+  - les voitures de la rue roulent a droite, s arretent derriere toi et aux carrefours ;
+  - les passants marchent sur les trottoirs, sans glisser, et s ecartent devant toi ;
+  - le nombre d images par seconde (commande : stat fps).
+
+GitHub peut aussi compiler tout seul (.github/workflows/unreal.yml), quand le compte sera debloque.
 
 Touches : fleches ou ZQSD, espace = frein a main, maj = nitro, R = revenir au depart.
 

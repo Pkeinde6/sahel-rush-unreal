@@ -2,6 +2,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "Circulation.h"
 #include "Conduite.h"
 #include "Voiture.generated.h"
 
@@ -19,6 +20,11 @@ public:
 	AVoiture();
 	virtual void BeginPlay() override;
 	virtual void Tick(float Dt) override;
+
+	/** Pour RueVivante : la place au sol, la vitesse, et le choc avec une voiture de la rue */
+	sahel::Boite Boite() const;
+	sahel::P2 VitesseSol() const { return {C.vit.x, C.vit.z}; }
+	void Choc(sahel::P2 N, double Trop);
 
 	/** Remplis par importer.py : caisse, puis les quatre roues dans l ordre de Conduite.h */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sahel Rush")

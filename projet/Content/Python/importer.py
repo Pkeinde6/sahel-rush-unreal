@@ -319,7 +319,9 @@ def pose_objet(e):
 
 def objets(J, M):
     total = 0
+    oter = json.load(open(os.path.join(EXP, "vie_1_-1.json"), encoding="utf-8"))["oter"] # bouchent une voie
     for n, L in J["objets"].items():
+        L = [e for i, e in enumerate(L) if i not in oter.get(n, ())]
         if not L:
             continue
         g = "barriere" if n.startswith("barriere") else n
@@ -337,6 +339,58 @@ def objets(J, M):
         P = J["couleurs"]["autos" if n.startswith(("t_", "carr")) else g if g in J["couleurs"] else "stands"]
         total += serie("objet_" + n, A[0], [transfo(pose_objet(e)) for e in L], [[1.0, 1.0, 1.0] if n in FIXES else P[int(e[5]) % 1200 % len(P)] for e in L])
     dire(total, "objets poses sur", sum(len(L) for L in J["objets"].values()))
+
+# demi longueur, demi largeur, vitesse m/s, part du trafic (memes parts que le jeu)
+CIRCULE = dict(t_taxi=(2.14, 1.0, 11, 26), t_clando=(2.14, 1.0, 11, 6), carrapide2=(2.9, 1.45, 8.5, 13), t_ndiaga=(3.5, 1.5, 9, 7), t_tata=(4.2, 1.05, 8, 8), t_ddd=(5.8, 1.51, 8, 6),
+    t_cx=(2.38, 1.02, 11, 9), t_maz=(2.35, 1.0, 11.5, 9), t_cita=(2.18, .97, 11.5, 10), t_prado=(2.45, 1.18, 11, 8), t_hil=(2.5, 1.07, 11, 8), t_mini=(2.14, .9, 11, 4))
+PEINTS = FIXES + ("t_taxi", "t_clando", "t_ndiaga")
+def maillage_auto(n, M):
+    d = "/Game/Dakar/Objets/%s_m" % n
+    A = list(cherche(d, unreal.StaticMesh).values())
+    if not A: # pas gare dans ce quartier : pas encore importe
+        importer(["objets/%s.glb" % n], d)
+        A = list(cherche(d, unreal.StaticMesh).values())
+        habiller(A[0], M)
+        nanite(A[0])
+        EAL.save_loaded_asset(A[0])
+    return A[0]
+
+def rue_vivante(J, M):
+    classe = unreal.load_class(None, "/Script/SahelRush.RueVivante")
+    if classe is None:
+        dire("ATTENTION module C++ absent : quartier sans circulation ni passants")
+        return
+    V = json.load(open(os.path.join(EXP, "vie_1_-1.json"), encoding="utf-8"))
+    F = json.load(open(os.path.join(EXP, "gens", "fiche.json"), encoding="utf-8"))
+    importer(["gens/%s.png" % q for q in F], "/Game/Dakar/Gens/Images")
+    T = cherche("/Game/Dakar/Gens/Images", unreal.Texture2D)
+    poses = []
+    for q in F:
+        m = materiau("M_" + q)
+        m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED) # cheveux et cils
+        m.set_editor_property("opacity_mask_clip_value", 0.45)
+        t = image(m, T, q, -600, 0)
+        sortir(t, "RGB", MP.MP_BASE_COLOR)
+        sortir(t, "A", MP.MP_OPACITY_MASK)
+        constante(m, MP.MP_ROUGHNESS, 0.75)
+        d = "/Game/Dakar/Gens/" + q
+        importer(["gens/%s.glb" % q], d)
+        A = cherche(d, unreal.StaticMesh)
+        N = {q: finir(m)}
+        for k in range(25):
+            x = A["%s_%02d" % (q, k)]
+            habiller(x, N)
+            EAL.save_loaded_asset(x)
+            poses.append(x)
+    a = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).spawn_actor_from_class(classe, unreal.Vector(RUE[0] * 100, RUE[1] * 100, 0))
+    a.set_actor_label("Rue vivante")
+    plat = lambda L: [float(v) for p in L for v in p]
+    for k, v in dict(coin=[float(V["coin"][0]), float(V["coin"][1]), float(V["pas"])], relief=[float(h) for h in V["relief"]], files=plat(V["files"]), fins_files=V["fins_files"], bouts=V["bouts"],
+            trottoirs=plat(V["trottoirs"]), fins_trottoirs=V["fins_trottoirs"], maillages_autos=[maillage_auto(n, M) for n in CIRCULE],
+            fiches_autos=[float(v) for n, q in CIRCULE.items() for v in q + (n in PEINTS,)], teintes=[unreal.LinearColor(*c, 1) for c in J["couleurs"]["autos"]],
+            poses=poses, longueurs_pas=[float(F[q]["pas"]) for q in F]).items():
+        a.set_editor_property(k, v)
+    dire(len(V["fins_files"]), "files,", len(V["fins_trottoirs"]), "trottoirs,", len(F), "personnes,", len(poses), "poses")
 
 def etape(nom, f, *a):
     try:
@@ -400,6 +454,7 @@ def tout():
     etape("arbres, voitures garees et mobilier", objets, J, M)
     etape("lumiere", lumiere)
     etape("voiture", voiture, M)
+    etape("circulation et passants", rue_vivante, J, M)
     p = E.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(115200, -19000, 1500), unreal.Rotator(roll=0, pitch=0, yaw=90))
     p.set_actor_label("Depart")
     niveau.save_current_level()

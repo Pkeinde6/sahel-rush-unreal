@@ -1,0 +1,34 @@
+{
+ "male_adult_12": {
+  "pas": 1.214,
+  "haut": 1.804
+ },
+ "male_adult_18": {
+  "pas": 1.214,
+  "haut": 1.81
+ },
+ "male_adult_15": {
+  "pas": 1.204,
+  "haut": 1.81
+ },
+ "male_adult_17": {
+  "pas": 1.214,
+  "haut": 1.81
+ },
+ "female_adult_06": {
+  "pas": 1.457,
+  "haut": 1.739
+ },
+ "female_party_02": {
+  "pas": 1.457,
+  "haut": 1.791
+ },
+ "business_female_01": {
+  "pas": 1.457,
+  "haut": 1.739
+ },
+ "wood_male_01": {
+  "pas": 1.204,
+  "haut": 1.801
+ }
+}

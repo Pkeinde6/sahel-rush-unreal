@@ -131,6 +131,17 @@ void AVoiture::Murs(const sahel::V3& Avant)
 	}
 }
 
+sahel::Boite AVoiture::Boite() const
+{
+	return {{C.pos.x, C.pos.z}, sahel::P2{C.B.z.x, C.B.z.z}.norm(), 2.25, 1.0};
+}
+
+void AVoiture::Choc(sahel::P2 N, double Trop)
+{
+	const sahel::V3 V{N.x, 0, N.z};
+	C.heurter(V, C.pos - V + sahel::V3{0, 0.5, 0}, FMath::Min(Trop, 0.5));
+}
+
 void AVoiture::Tick(float Dt)
 {
 	Super::Tick(Dt);
@@ -172,8 +183,8 @@ void AVoiture::Montrer(float Dt)
 	const FVector Cap = VersUE(C.B.z);
 	const FRotator But(-9, FMath::RadiansToDegrees(FMath::Atan2(Cap.Y, Cap.X)), 0);
 	Bras->SetWorldRotation(FMath::RInterpTo(Bras->GetComponentRotation(), But, Dt, 5.f));
-	Bras->TargetArmLength = 560.f + 120.f * FMath::Clamp(V / 60.0, 0.0, 1.0);
-	Camera->SetFieldOfView(80.f + 14.f * FMath::Clamp(V / 70.0, 0.0, 1.0) + 6.f * C.feu);
+	Bras->TargetArmLength = float(560.0 + 120.0 * FMath::Clamp(V / 60.0, 0.0, 1.0));
+	Camera->SetFieldOfView(float(80.0 + 14.0 * FMath::Clamp(V / 70.0, 0.0, 1.0) + 6.0 * C.feu));
 	if (GEngine && Dt > 0)
 	{
 		GEngine->AddOnScreenDebugMessage(1, 0.f, FColor::White, FString::Printf(TEXT("%d km/h   nitro %d %%"), FMath::RoundToInt(FMath::Abs(V) * 3.6), FMath::RoundToInt(C.nitro * 100)));
