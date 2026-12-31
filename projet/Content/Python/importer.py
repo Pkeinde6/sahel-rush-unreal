@@ -94,6 +94,31 @@ def formule(m, nom, entrees, x=-400, y=0):
 def coord(m, tuile, y, canal=0):
     return noeud(m, unreal.MaterialExpressionTextureCoordinate, -1500, y, coordinate_index=canal, u_tiling=tuile, v_tiling=tuile)
 
+def saletes(m, T):
+    # coulures verticales, grandes taches, et hauteur au dessus du sol (metres du jeu)
+    G = unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR
+    w = noeud(m, unreal.MaterialExpressionWorldPosition, -1900, 1300)
+    R = []
+    for i, code in enumerate(("return float2((W.x+W.y)*0.0055,W.z*0.0004);", "return float2((W.x+W.y)*0.0011,W.z*0.0013);")):
+        FORMULES["_"] = code
+        c = formule(m, "_", {"W": (w, "")}, -1600, 1300 + i * 300)
+        c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+        R.append((image(m, T, "bruit", -1200, 1300 + i * 300, c, G), "RGB"))
+    FORMULES["_"] = "return W.z*0.01-S;"
+    h = formule(m, "_", {"W": (w, ""), "S": (noeud(m, unreal.MaterialExpressionPerInstanceCustomData, -1900, 1900, data_index=6), "")}, -1200, 1900)
+    h.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    return {"N1": R[0], "N2": R[1], "H": (h, "")}
+
+def hauteur_sol():
+    V = json.load(open(os.path.join(EXP, "vie_1_-1.json"), encoding="utf-8"))
+    n, H, (x0, z0), p = V["nx"], V["relief"], V["coin"], V["pas"]
+    def haut(x, z):
+        u, v = min(max((x - x0) / p, 0), n - 1.001), min(max((z - z0) / p, 0), n - 1.001)
+        i, j = int(u), int(v)
+        s, t = u - i, v - j
+        return float((H[j * n + i] * (1 - s) + H[j * n + i + 1] * s) * (1 - t) + (H[(j + 1) * n + i] * (1 - s) + H[(j + 1) * n + i + 1] * s) * t)
+    return haut
+
 def matieres_objets(T, M):
     U = [unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, unreal.MaterialUsage.MATUSAGE_NANITE]
     for n in ["objet"] + sorted(t for t in T if t.startswith("t_")): # voitures garees et mobilier
@@ -140,7 +165,10 @@ def matieres(T):
                 q = noeud(m, unreal.MaterialExpressionConstant3Vector, -900, 450, constant=unreal.LinearColor(1, 1, 1, 1))
             else: # couleur propre a chaque maison
                 q = noeud(m, unreal.MaterialExpressionPerInstanceCustomData3Vector, -900, 450, data_index=i0)
-            x = formule(m, "facade", {"T": (c, "RGB"), "V": (v, ""), "C": (q, "")})
+            E = {"T": (c, "RGB"), "V": (v, ""), "C": (q, "")}
+            if g != "fer":
+                E.update(saletes(m, T))
+            x = formule(m, "facade" if g == "fer" else "mur", E)
             sortir(x, "", MP.MP_BASE_COLOR)
             sortir(image(m, T, "kit" + k + "_n", -900, 500, genre=N), "RGB", MP.MP_NORMAL)
             sortir(image(m, T, "kit" + k + "_r", -900, 800, genre=G), "G", MP.MP_ROUGHNESS)
@@ -444,12 +472,12 @@ def tout():
         if not n.startswith("loin"): # version simple des facades : les vraies pieces la remplacent
             E.spawn_actor_from_object(m, unreal.Vector(0, 0, 0)).set_actor_label(n)
     dire("OK quartier pose")
-    total = 0
+    total, haut = 0, hauteur_sol()
     for n, L in J["facades"].items():
         if n not in K:
             dire("ATTENTION piece absente", n)
             continue
-        total += serie("facade_" + n, K[n], [transfo(e) for e in L], [J["murs"][int(e[12])] + J["fers"][int(e[13])] for e in L])
+        total += serie("facade_" + n, K[n], [transfo(e) for e in L], [J["murs"][int(e[12])] + J["fers"][int(e[13])] + [haut(e[3], e[11])] for e in L])
     dire(total, "morceaux de facade poses sur", sum(len(L) for L in J["facades"].values()))
     etape("arbres, voitures garees et mobilier", objets, J, M)
     etape("lumiere", lumiere)
