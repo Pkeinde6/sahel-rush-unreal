@@ -77,6 +77,55 @@ def finir(m, usages=()):
 def constante(m, prop, v, y=600):
     sortir(noeud(m, unreal.MaterialExpressionConstant, -300, y, r=v), "", prop)
 
+FORMULES = json.load(open(os.path.join(EXP, "formules.json"), encoding="utf-8"))
+def formule(m, nom, entrees, x=-400, y=0):
+    # la meme formule de couleur que dans le jeu, ecrite en HLSL
+    L = []
+    for n in entrees:
+        i = unreal.CustomInput()
+        i.set_editor_property("input_name", n)
+        L.append(i)
+    c = noeud(m, unreal.MaterialExpressionCustom, x, y, code=FORMULES[nom], description=nom, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    c.set_editor_property("inputs", L)
+    for n, (e, s) in entrees.items():
+        relier(e, s, c, n)
+    return c
+
+def coord(m, tuile, y, canal=0):
+    return noeud(m, unreal.MaterialExpressionTextureCoordinate, -1500, y, coordinate_index=canal, u_tiling=tuile, v_tiling=tuile)
+
+def matieres_objets(T, M):
+    U = [unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, unreal.MaterialUsage.MATUSAGE_NANITE]
+    for n in ["objet"] + sorted(t for t in T if t.startswith("t_")): # voitures garees et mobilier
+        m = materiau("M_objet_" + n)
+        v = noeud(m, unreal.MaterialExpressionVertexColor, -900, 300)
+        q = noeud(m, unreal.MaterialExpressionPerInstanceCustomData3Vector, -900, 600, data_index=0)
+        t = (image(m, T, n, -900, 0), "RGB") if n in T else (noeud(m, unreal.MaterialExpressionConstant3Vector, -900, 0, constant=unreal.LinearColor(1, 1, 1, 1)), "")
+        sortir(formule(m, "objet", {"T": t, "V": (v, ""), "A": (v, "A"), "C": (q, "")}), "", MP.MP_BASE_COLOR)
+        # alpha : 1 peinture, 0.75 vitre, 0.5 metal, 0 mat
+        for nom, prop, y in (("return A>0.85?%s:(A>0.7?0.08:(A>0.4?0.4:0.85));" % (0.3 if n != "objet" else 0.6), MP.MP_ROUGHNESS, 800), ("return (A>0.4&&A<0.7)?0.75:0.0;", MP.MP_METALLIC, 1000)):
+            FORMULES["_"] = nom
+            c = formule(m, "_", {"A": (v, "A")}, -400, y)
+            c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+            sortir(c, "", prop)
+        M[n] = finir(m, U)
+    m = materiau("M_feuille")
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    m.set_editor_property("opacity_mask_clip_value", 0.38)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    t = image(m, T, "v_feuilles", -900, 0)
+    c = formule(m, "feuille", {"T": (t, "RGB"), "V": (noeud(m, unreal.MaterialExpressionVertexColor, -900, 300), "")})
+    sortir(c, "", MP.MP_BASE_COLOR)
+    sortir(c, "", MP.MP_SUBSURFACE_COLOR)
+    sortir(t, "A", MP.MP_OPACITY_MASK)
+    constante(m, MP.MP_ROUGHNESS, 0.8)
+    M["feuille"] = finir(m, U)
+    for n, i in (("ecorce", "v_ecorce"), ("stipe", "v_stipe")):
+        m = materiau("M_" + n)
+        sortir(image(m, T, i, -600, 0), "RGB", MP.MP_BASE_COLOR)
+        constante(m, MP.MP_ROUGHNESS, 0.95)
+        M[n] = finir(m, U)
+
 def matieres(T):
     N = unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL
     G = unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR
@@ -87,15 +136,11 @@ def matieres(T):
             m = materiau("M_" + g + k)
             c = image(m, T, "kit" + k, -900, 0)
             v = noeud(m, unreal.MaterialExpressionVertexColor, -900, 300)
-            x = noeud(m, unreal.MaterialExpressionMultiply, -600, 0)
-            relier(c, "RGB", x, "A")
-            relier(v, "", x, "B")
-            if i0 is not None: # couleur propre a chaque maison
-                q = noeud(m, unreal.MaterialExpressionPerInstanceCustomData3Vector, -600, 300, data_index=i0)
-                y = noeud(m, unreal.MaterialExpressionMultiply, -350, 0)
-                relier(x, "", y, "A")
-                relier(q, "", y, "B")
-                x = y
+            if i0 is None:
+                q = noeud(m, unreal.MaterialExpressionConstant3Vector, -900, 450, constant=unreal.LinearColor(1, 1, 1, 1))
+            else: # couleur propre a chaque maison
+                q = noeud(m, unreal.MaterialExpressionPerInstanceCustomData3Vector, -900, 450, data_index=i0)
+            x = formule(m, "facade", {"T": (c, "RGB"), "V": (v, ""), "C": (q, "")})
             sortir(x, "", MP.MP_BASE_COLOR)
             sortir(image(m, T, "kit" + k + "_n", -900, 500, genre=N), "RGB", MP.MP_NORMAL)
             sortir(image(m, T, "kit" + k + "_r", -900, 800, genre=G), "G", MP.MP_ROUGHNESS)
@@ -104,30 +149,47 @@ def matieres(T):
     sortir(noeud(m, unreal.MaterialExpressionConstant3Vector, -500, 0, constant=unreal.LinearColor(0.03, 0.045, 0.05, 1)), "", MP.MP_BASE_COLOR)
     constante(m, MP.MP_ROUGHNESS, 0.07)
     M["verre"] = finir(m, U)
-    # sol : goudron sur les rues, sable ailleurs
+    # sol : goudron rapiece sur les rues, ciment ailleurs, sable sur la plage
     m = materiau("M_sol")
-    uv = noeud(m, unreal.MaterialExpressionTextureCoordinate, -1500, 0, u_tiling=774 / 4.0, v_tiling=774 / 4.0)
-    un = noeud(m, unreal.MaterialExpressionTextureCoordinate, -1500, 900)
-    g = image(m, T, "goudron_1_-1", -1300, 900, un, G)
-    s = noeud(m, unreal.MaterialExpressionSmoothStep, -1000, 900, const_min=0.49, const_max=0.51)
-    relier(g, "R", s, "Value")
-    for a, b, y, genre, p in (("worn_asphalt_diff", "gravelly_sand_diff", 0, None, MP.MP_BASE_COLOR), ("worn_asphalt_nor", "gravelly_sand_nor", 450, N, MP.MP_NORMAL)):
-        l = noeud(m, unreal.MaterialExpressionLinearInterpolate, -600, y)
-        relier(image(m, T, a, -1200, y, uv, genre), "RGB", l, "A")
-        relier(image(m, T, b, -900, y, uv, genre), "RGB", l, "B")
-        relier(s, "", l, "Alpha")
-        sortir(l, "", p)
+    G4 = {}
+    G4["P"] = (coord(m, 774.0, -300), "")
+    G4["N1"] = (image(m, T, "bruit", -1100, 1300, coord(m, 774 / 5.3, 1300), G), "RGB")
+    G4["N2"] = (image(m, T, "bruit", -1100, 1600, coord(m, 774 / 41.0, 1600), G), "RGB")
+    G4["K"] = (image(m, T, "goudron_1_-1", -1100, 900, coord(m, 1.0, 900), G), "RGB")
+    uv = coord(m, 774 / 4.0, 0)
+    G4["A"] = (image(m, T, "worn_asphalt_diff", -1100, 0, uv), "RGB")
+    G4["B"] = (image(m, T, "gravelly_sand_diff", -1100, 300, uv), "RGB")
+    sortir(formule(m, "sol", G4), "", MP.MP_BASE_COLOR)
+    sortir(image(m, T, "worn_asphalt_nor", -1100, 600, uv, N), "RGB", MP.MP_NORMAL)
     constante(m, MP.MP_ROUGHNESS, 0.9)
     M["sol"] = finir(m, U[1:])
-    for n, c, r in (("toit", (.42, .38, .32), .95), ("trottoir", (.32, .30, .27), .9), ("marquage", (.62, .62, .57), .8), ("boutique", (.45, .42, .37), .8), ("verre_tour", (.05, .08, .1), .08)):
+    # trottoirs : paves gris, bordures peintes en rouge ou bleu et creme
+    m = materiau("M_trottoir")
+    G4 = {"R": (coord(m, 1.0, -300, 0), ""), "Q": (coord(m, 1.0, -150, 1), "")}
+    uv = coord(m, 1 / 1.9, 0, 2)
+    G4["T"] = (image(m, T, "interlocking_concrete_pavers_diff", -1100, 0, uv), "RGB")
+    G4["N1"] = (image(m, T, "bruit", -1100, 1300, coord(m, 1 / 4.1, 1300, 2), G), "RGB")
+    G4["N2"] = (image(m, T, "bruit", -1100, 1600, coord(m, 1 / 29.0, 1600, 2), G), "RGB")
+    sortir(formule(m, "trottoir", G4), "", MP.MP_BASE_COLOR)
+    constante(m, MP.MP_ROUGHNESS, 0.88)
+    M["trottoir"] = finir(m, U[1:])
+    # boutiques : enseigne et devanture ; uv negatif = toile de l auvent, couleur des sommets
+    m = materiau("M_boutique")
+    FORMULES["boutique"] = "return P.x<-0.01?V:T;"
+    sortir(formule(m, "boutique", {"P": (coord(m, 1.0, 0), ""), "T": (image(m, T, "boutiques", -900, 0), "RGB"), "V": (noeud(m, unreal.MaterialExpressionVertexColor, -900, 300), "")}), "", MP.MP_BASE_COLOR)
+    constante(m, MP.MP_ROUGHNESS, 0.7)
+    M["boutique"] = finir(m, U[1:])
+    for n, c, r in (("toit", (.42, .38, .32), .95), ("cable", (.02, .02, .02), .6), ("marquage", (.48, .47, .43), .8), ("verre_tour", (.05, .08, .1), .08)):
         m = materiau("M_" + n)
         sortir(noeud(m, unreal.MaterialExpressionConstant3Vector, -500, 0, constant=unreal.LinearColor(*c, 1)), "", MP.MP_BASE_COLOR)
         constante(m, MP.MP_ROUGHNESS, r)
         M[n] = finir(m, U[1:])
-    m = materiau("M_facade_loin")
-    sortir(noeud(m, unreal.MaterialExpressionVertexColor, -500, 0), "", MP.MP_BASE_COLOR)
-    constante(m, MP.MP_ROUGHNESS, 0.9)
-    M["facade_loin"] = finir(m, U[1:])
+    for n in ("facade_loin", "divers"): # couleur peinte dans les sommets
+        m = materiau("M_" + n)
+        sortir(formule(m, "peint", {"V": (noeud(m, unreal.MaterialExpressionVertexColor, -900, 0), "")}), "", MP.MP_BASE_COLOR)
+        constante(m, MP.MP_ROUGHNESS, 0.9)
+        M[n] = finir(m, U[1:])
+    matieres_objets(T, M)
     dire(len(M), "matieres")
     return M
 
@@ -175,11 +237,11 @@ def serie(nom, mesh, transformations, couleurs=None):
     c = composant(a, unreal.InstancedStaticMeshComponent)
     c.set_static_mesh(mesh)
     if couleurs:
-        c.set_editor_property("num_custom_data_floats", 6)
+        c.set_editor_property("num_custom_data_floats", len(couleurs[0]))
     c.add_instances(transformations, False, True)
     if couleurs:
         for i, q in enumerate(couleurs):
-            for k in range(6):
+            for k in range(len(q)):
                 c.set_custom_data_value(i, k, q[k], False)
     n = c.get_instance_count()
     if n != len(transformations):
@@ -246,6 +308,36 @@ def voiture(M):
     v.set_editor_property("maillage_caisse", A[0])
     v.set_editor_property("maillages_roues", A[1:])
 
+FIXES = ("t_tata", "t_ddd", "carrapide2", "m_tissus", "m_fruits", "m_poisson") # deja peints
+def pose_objet(e):
+    a, b = math.cos(e[3]) * e[4], math.sin(e[3]) * e[4]
+    if e[5] >= 1200: # deux roues sur le trottoir : la voiture penche
+        r = 0.098 if e[5] < 2400 else -0.098
+        c, d = math.cos(r), math.sin(r)
+        return [a * c, -a * d, b, e[0], e[4] * d, e[4] * c, 0, e[1], -b * c, b * d, a, e[2]]
+    return [a, 0, b, e[0], 0, e[4], 0, e[1], -b, 0, a, e[2]]
+
+def objets(J, M):
+    total = 0
+    for n, L in J["objets"].items():
+        if not L:
+            continue
+        g = "barriere" if n.startswith("barriere") else n
+        d = "/Game/Dakar/Objets/%s_m" % g
+        importer(["objets/%s.glb" % g], d)
+        A = list(cherche(d, unreal.StaticMesh).values())
+        if len(A) != 1:
+            dire("ATTENTION", g, len(A), "maillages au lieu d un")
+            continue
+        habiller(A[0], M)
+        if n.startswith(("t_", "carr")):
+            nanite(A[0])
+        A[0].get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+        EAL.save_loaded_asset(A[0])
+        P = J["couleurs"]["autos" if n.startswith(("t_", "carr")) else g if g in J["couleurs"] else "stands"]
+        total += serie("objet_" + n, A[0], [transfo(pose_objet(e)) for e in L], [[1.0, 1.0, 1.0] if n in FIXES else P[int(e[5]) % 1200 % len(P)] for e in L])
+    dire(total, "objets poses sur", sum(len(L) for L in J["objets"].values()))
+
 def etape(nom, f, *a):
     try:
         r = f(*a)
@@ -258,13 +350,13 @@ def etape(nom, f, *a):
 def tout():
     dire("Unreal", unreal.SystemLibrary.get_engine_version())
     J = json.load(open(os.path.join(EXP, "s_1_-1.json"), encoding="utf-8"))
-    tx = ["textures/" + f for f in sorted(os.listdir(os.path.join(EXP, "textures")))] + ["goudron_1_-1.png"]
+    tx = ["textures/" + f for f in sorted(os.listdir(os.path.join(EXP, "textures")))] + ["goudron_1_-1.png"] + ["objets/" + f for f in sorted(os.listdir(os.path.join(EXP, "objets"))) if f.endswith(".png")]
     etape("import des images", importer, tx, "/Game/Dakar/Images")
     T = cherche("/Game/Dakar/Images", unreal.Texture2D)
     for n in list(T): # Unreal peut changer un nom : tiret -> soulignement
         T.setdefault(n.replace("goudron_1__1", "goudron_1_-1"), T[n])
     for n, t in T.items():
-        nor, lin = n.endswith(("_n", "_nor")), n.endswith("_r") or n.startswith("goudron")
+        nor, lin = n.endswith(("_n", "_nor")), n.endswith("_r") or n.startswith(("goudron", "bruit"))
         if nor or lin:
             t.set_editor_property("srgb", False)
             t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP if nor else unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
@@ -305,13 +397,7 @@ def tout():
             continue
         total += serie("facade_" + n, K[n], [transfo(e) for e in L], [J["murs"][int(e[12])] + J["fers"][int(e[13])] for e in L])
     dire(total, "morceaux de facade poses sur", sum(len(L) for L in J["facades"].values()))
-    # reperes simples, a remplacer par de vrais modeles : arbres, voitures, mobilier
-    cube = EAL.load_asset("/Engine/BasicShapes/Cube")
-    arbres = "ficus neem neem2 nebeday flamboyant manguier badamier cailcedrat palmier cocotier".split()
-    for n, L in J["objets"].items():
-        t = (0.4, 0.4, 5) if n in arbres else (4.2, 1.7, 1.4) if n.startswith("t_") else (0.4, 0.4, 1)
-        serie("repere_" + n, cube, [unreal.Transform(unreal.Vector(e[0] * 100, e[2] * 100, e[1] * 100 + t[2] * 50), unreal.Rotator(roll=0, pitch=0, yaw=90 - math.degrees(e[3])), unreal.Vector(*t)) for e in L])
-    dire("OK reperes")
+    etape("arbres, voitures garees et mobilier", objets, J, M)
     etape("lumiere", lumiere)
     etape("voiture", voiture, M)
     p = E.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(115200, -19000, 1500), unreal.Rotator(roll=0, pitch=0, yaw=90))
