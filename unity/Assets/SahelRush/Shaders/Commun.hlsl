@@ -64,7 +64,7 @@ Milieu Sommet(Entree e)
 	UNITY_SETUP_INSTANCE_ID(e);
 	UNITY_TRANSFER_INSTANCE_ID(e, o);
 	o.w = TransformObjectToWorld(e.pos.xyz);
-	o.n = normalize(NormaleMonde(e.n));
+	o.n = SafeNormalize(NormaleMonde(e.n));
 	#ifdef PASSE_OMBRE
 	o.sv = TransformWorldToHClip(ApplyShadowBias(o.w, o.n, _LightDirection));
 	#if UNITY_REVERSED_Z
@@ -138,7 +138,7 @@ Matiere Lire(Milieu i)
 // la normale regarde toujours la camera ; le relief de l image s ajoute sans tangentes dans le modele
 float3 Normale(Milieu i, Matiere m, float3 vue)
 {
-	float3 dx = ddx(i.w), dy = ddy(i.w), g = cross(dx, dy), n = normalize(i.n);
+	float3 dx = ddx(i.w), dy = ddy(i.w), g = cross(dx, dy), n = SafeNormalize(i.n);
 	g *= dot(g, vue) < 0 ? -1.0 : 1.0;
 	n *= dot(n, g) < 0 ? -1.0 : 1.0;
 	#if defined(GENRE_MUR) || defined(GENRE_FER) || defined(GENRE_SOL) || defined(GENRE_TROTTOIR)
@@ -180,6 +180,7 @@ float4 Image(Milieu i) : SV_Target
 	s.emission += s.albedo * l.color * (saturate(-dot(d.normalWS, l.direction)) * 0.30 * l.shadowAttenuation);
 	#endif
 	float4 c = UniversalFragmentPBR(d, s);
+	c.rgb = min(max(c.rgb, 0.0), 8.0); // max d abord : un calcul rate donne du noir et non un halo blanc ; 8 : borne des reflets du soleil
 	return float4(MixFog(c.rgb, d.fogCoord), 1);
 }
 
@@ -196,7 +197,7 @@ float4 Normales(Milieu i) : SV_Target
 	#if defined(GENRE_FEUILLE) || defined(GENRE_SIMPLE)
 	clip(Lire(i).alpha - _Coupe);
 	#endif
-	float3 n = normalize(i.n);
+	float3 n = SafeNormalize(i.n);
 	return float4(dot(n, GetWorldSpaceNormalizeViewDir(i.w)) < 0 ? -n : n, 0);
 }
 #endif
