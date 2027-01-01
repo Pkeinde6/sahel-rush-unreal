@@ -39,6 +39,8 @@ Microsoft Rocketbox Avatar Library, licence MIT : export/gens/LICENCE-ROCKETBOX.
 
 Gestes de chute, de lutte, de course et de coups : Universal Animation Library de Quaternius, licence CC0, adaptes a nos corps (outils/ual.py). Autres gestes : Microsoft Rocketbox, licence MIT.
 
+Personnage du joueur : « FREE DOWNLOAD Athletic African man walking 223 » par deep3dstudio, licence CC BY 4.0 : https://sketchfab.com/3d-models/f9a8e3b108f04e998815593f78f163b1 . Modifié : os ajoutés, mains remplacées par celles de Rocketbox, chaussures et short repeints sans marque (outils/heros).
+
 ## Lieux réels et photos de rue
 
 - Commerces, stations-service, garages et rues (`styles/`) : © les contributeurs d'OpenStreetMap, licence ODbL. https://www.openstreetmap.org/copyright

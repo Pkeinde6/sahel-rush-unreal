@@ -3,7 +3,7 @@ import numpy as np
 PARTIES = [('L Forearm', 'manche basse g'), ('R Forearm', 'manche basse d'), ('L UpperArm', 'manche haute g'), ('R UpperArm', 'manche haute d'), ('L Calf', 'bas g'), ('R Calf', 'bas d'), ('L Thigh', 'cuisse g'), ('R Thigh', 'cuisse d'), ('Spine', 'devant g'), ('Spine', 'devant d'), ('Spine', 'dos')]
 SUITE = {'Forearm': 'Hand', 'UpperArm': 'Forearm', 'Calf': 'Foot', 'Thigh': 'Calf'}
 def cloche(t, a, m, b): return np.clip(np.where(t < m, (t - a) / (m - a), (b - t) / (b - m)), 0, 1)
-def coudre(C, NOMS, image):
+def coudre(C, NOMS, image, ourlet=None): # ourlet : hauteur du bas du haut, si on la connait
     V, N, U, o, w = C['V'], C['N'], C['U'], C['o'].copy(), C['w'].copy(); n = len(NOMS); I = {x: i for i, x in enumerate(NOMS)}; P = C['B'][:, :3, 3]
     im = np.asarray(image.convert('RGB'), float) / 255; h, l, _ = im.shape
     c = im[np.clip((U[:, 1] * h).astype(int), 0, h - 1), np.clip((U[:, 0] * l).astype(int), 0, l - 1)]; chroma = c / (c.sum(1, keepdims=True) + 1e-3)
@@ -22,6 +22,7 @@ def coudre(C, NOMS, image):
             # le bas du haut : l anneau dont les normales regardent vers le bas
             tr = (part('Spine') + part('Pelvis') + part('Spine2') + (part('Spine1') if 'Spine1' in I else 0)) > .6; y0, y1 = P[I['Pelvis']][1] - .08, P[I['Spine2']][1]
             r = tr & (V[:, 1] > y0) & (V[:, 1] < y1) & (N[:, 1] < -.75); bas = np.median(V[r, 1]) if r.sum() > 12 else P[I['Pelvis']][1] + .08
+            bas = ourlet or bas
             g = cloche(V[:, 1], bas - .015, bas + .015, bas + .30) ** 1.3 * tr; x = V[:, 0]; z = V[:, 2] - P[I['Spine']][2]; av = np.clip(z / .08 * .5 + .5, 0, 1)
             force[j] = g * .9 * (av * np.clip(x / .08 * .5 + .5, 0, 1) if nom == 'devant g' else av * np.clip(-x / .08 * .5 + .5, 0, 1) if nom == 'devant d' else 1 - av)
             if nom == 'dos': dit.append(f'bas du haut a {bas:.2f} m ({r.sum()} points)')

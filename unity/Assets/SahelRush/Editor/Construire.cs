@@ -80,7 +80,7 @@ namespace SahelRush
 			Lumiere();
 			Voiture v = PoserVoiture(M);
 			RueVivante r = PoserRue(J, vie, v, M);
-			Joueur h = PoserHeros(v, r);
+			Joueur h = PoserHeros(v, r, M);
 			var ph = new GameObject("Photos").AddComponent<Photos>();
 			ph.voiture = v;
 			ph.rue = r;
@@ -163,7 +163,7 @@ namespace SahelRush
 				t.sRGBTexture = !(relief || carte || n.EndsWith("_r") || n == "bruit");
 				t.wrapMode = carte ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
 				t.anisoLevel = 8;
-				t.maxTextureSize = 2048;
+				t.maxTextureSize = n == "heros" ? 4096 : 2048; // le visage du joueur se voit de pres
 				t.mipmapEnabled = true;
 				t.textureCompression = carte ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
 				if (coupe)
@@ -229,7 +229,7 @@ namespace SahelRush
 			Simple("metal", 1, 1, 1, .32f, .9f, 1);
 			Simple("feu", 1, 1, 1, .4f, 0, 1, 1.5f);
 			Simple("stop", 1, 1, 1, .4f, 0, 1, 1.5f);
-			foreach (string n in Json.Lire(File.ReadAllText(Path.Combine(Exp, "gens", "fiche.json"))).Keys)
+			foreach (string n in Json.Lire(File.ReadAllText(Path.Combine(Exp, "gens", "fiche.json"))).Keys.Append("heros").Where(n => T.ContainsKey(n)))
 			{
 				Material m = Neuve(n, "Simple", ("_Image", n));
 				m.SetFloat("_Coupe", .45f); // cheveux et cils
@@ -867,13 +867,13 @@ namespace SahelRush
 			return new FicheCorps { maille = a, matiere = M[q], jambe = (float)(double)J["jambe"], homme = (bool)J["homme"], place = place };
 		}
 
-		static Joueur PoserHeros(Voiture v, RueVivante r)
+		static Joueur PoserHeros(Voiture v, RueVivante r, Dictionary<string, Material> M)
 		{
 			var h = new GameObject("Mon personnage").AddComponent<Joueur>();
 			h.voiture = v;
 			h.rue = r;
 			h.gestes = r.gestes;
-			h.corps = r.personnes[0].corps;
+			h.corps = File.Exists(Path.Combine(Exp, "gens", "heros.corps")) ? Corps("heros", Gestes.Lire(r.gestes.bytes), M) : r.personnes[0].corps; // homme scanne, voir outils/heros
 			r.heros = h;
 			return h;
 		}
