@@ -9,9 +9,13 @@ $L = @(
   @('https://public-cdn.cloud.unity3d.com/hub/prod/UnityHubSetup-x64.exe', "$d\hub.exe"),
   @('https://github.com/Pkeinde6/sahel-rush-unreal/archive/refs/heads/main.zip', "$d\jeu.zip"))
 Dire 'telechargement de Unity (4 Go), Unity Hub et du jeu'
-$P = foreach ($q in $L) { Start-Process curl.exe -ArgumentList '-fsSL', '--retry', '3', '-o', $q[1], $q[0] -PassThru -NoNewWindow }
-foreach ($p in $P) { $null = $p.Handle }; $P | Wait-Process
-if ($P | Where-Object ExitCode -ne 0) { throw 'un telechargement a echoue' }
+Get-Process curl -ErrorAction SilentlyContinue | Wait-Process  # un telechargement deja commence
+$tous = foreach ($q in $L) {
+  if ((Test-Path $q[1]) -and ($q[1] -like '*.exe') -and (Get-AuthenticodeSignature $q[1]).Status -eq 'Valid') { continue }
+  $un = Start-Process curl.exe -ArgumentList '-fsSL', '--retry', '3', '-o', $q[1], $q[0] -PassThru -NoNewWindow
+  $null = $un.Handle; $un
+}
+foreach ($un in $tous) { $un.WaitForExit(); if ($un.ExitCode -ne 0) { throw 'un telechargement a echoue' } }
 foreach ($f in 'unity.exe', 'hub.exe') { $s = Get-AuthenticodeSignature "$d\$f"; if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'Unity Technologies') { throw "signature refusee : $f" } }
 Dire 'installation'
 tar.exe -xf "$d\jeu.zip" -C $d
