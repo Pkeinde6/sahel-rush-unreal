@@ -1,0 +1,25 @@
+SAHEL RUSH SOUS UNITY
+
+Ou en est le jeu
+- Meme quartier du Plateau, meme conduite, memes passants et meme circulation que la version Unreal.
+- La conduite et la circulation sont testees sans Unity : essais/essayer.bat
+- Rien n a encore tourne dans le vrai Unity : c est le but du premier essai.
+
+Premier essai, sur Planete (Vagon) ou sur un autre PC
+  0. Verifier la place libre : compter 25 Go (Unity, le projet et le jeu fabrique).
+  1. Creer un compte Unity gratuit sur unity.com AVANT d allumer la machine.
+  2. Telecharger le depot : github.com/Pkeinde6/sahel-rush-unreal, bouton Code, Download ZIP. Le decompresser.
+  3. Installer Unity Hub, se connecter, activer la licence Personal (gratuite).
+  4. Installer Unity 6 LTS (6000.0) SANS cocher de module : Windows est deja compris.
+     Decocher Visual Studio : il n est pas necessaire.
+  5. Double-clic sur "1 - Construire Dakar.bat".
+     Il construit le quartier, fabrique le jeu, prend les photos et mesure les images par seconde.
+     Le compte rendu est dans resultat-unity.txt. La derniere ligne doit commencer par TERMINE.
+  6. Les captures sont dans le dossier photos. Le jeu est jeu\SahelRush.exe.
+  7. Eteindre la machine.
+  En cas d arret : garder resultat-unity.txt et journal.txt, ils suffisent pour corriger.
+
+Touches : fleches ou ZQSD, espace = frein a main, maj = nitro, R = revenir au depart, F12 = capture.
+Telephone : a gauche le volant, a droite en haut le gaz, a droite en bas le frein.
+
+Droits : la Ferrari (export/ferrari_*.glb) n a pas de licence confirmee. Ne pas la publier, ni un jeu fabrique avec elle.

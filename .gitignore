@@ -13,3 +13,17 @@ PLAN.txt
 __pycache__/
 # licence non confirmee
 export/ferrari_*.glb
+# Unity
+unity/Library/
+unity/Temp/
+unity/Logs/
+unity/obj/
+unity/UserSettings/
+unity/Assets/Dakar/
+unity/Assets/Dakar.meta
+unity/jeu/
+unity/photos/
+unity/*.csproj
+unity/*.sln
+unity/resultat-unity.txt
+unity/journal.txt
