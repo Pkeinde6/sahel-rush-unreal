@@ -19,4 +19,5 @@ Start-Process "$d\hub.exe" -ArgumentList '/S'
 Start-Process "$d\unity.exe" -ArgumentList '/S', "/D=C:\Program Files\Unity\Hub\Editor\$v" -Wait
 if (-not (Test-Path "C:\Program Files\Unity\Hub\Editor\$v\Editor\Unity.exe")) { throw 'Unity ne s est pas installe' }
 Remove-Item "$d\unity.exe", "$d\jeu.zip"
+Copy-Item "$d\sahel-rush-unreal-main\unity\go.bat" "$d\go.bat"
 Dire 'PRET : ouvrir Unity Hub, se connecter, puis lancer C:\sahel\sahel-rush-unreal-main\unity\1 - Construire Dakar.bat'
