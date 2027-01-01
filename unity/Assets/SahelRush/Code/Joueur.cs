@@ -43,6 +43,8 @@ namespace SahelRush
 			peau.sharedMaterials = new[] { f.matiere };
 			peau.localBounds = new Bounds(new Vector3(0, 0.95f, 0), new Vector3(2.4f, 2.4f, 2.4f));
 		}
+		public Mesh Cuire(string nom) { var m = new Mesh { name = nom }; peau.BakeMesh(m); return m; } // fige la pose, pour la foule
+		public Material Matiere => peau.sharedMaterial;
 		public bool Visible { set => peau.enabled = value; }
 		public void Montrer(Squelette S)
 		{
@@ -71,7 +73,7 @@ namespace SahelRush
 		V3 pos; // dans le monde du jeu
 		double cap, capAvant, vitesse, chute, attente, ouverte;
 		P2 allant;
-		float camCap, camHaut = 10, fondu, message;
+		float camCap, camHaut = 10, souris = 9, fondu, message;
 		string mot = "";
 		Vector3 camP;
 		Quaternion camQ;
@@ -118,6 +120,7 @@ namespace SahelRush
 
 		public Boite Place() => new Boite(new P2(pos.x, pos.z), new P2(0, 1), 0.3, 0.3);
 		public P2 VitesseSol() => allant;
+		public P2 Regard() => new P2(Math.Sin(cap), Math.Cos(cap));
 		public void Dire(string t) { mot = t; message = 2.5f; }
 
 		public void Bouton() // entrer ou sortir
@@ -531,22 +534,25 @@ namespace SahelRush
 			Transform c = voiture.vue.transform;
 			if (H.etat != Heros.Etat.Volant)
 			{
-				camCap += Input.GetAxisRaw("Mouse X") * 2.2f;
-				camHaut = Mathf.Clamp(camHaut - Input.GetAxisRaw("Mouse Y") * 1.8f, -25, 60);
-				for (int i = 0; i < Input.touchCount; ++i) // le pouce droit tourne la vue
-				{
-					Touch d = Input.GetTouch(i);
-					if (d.position.x < Screen.width * 0.5f) continue;
-					camCap += d.deltaPosition.x * 200f / Screen.width;
-					camHaut = Mathf.Clamp(camHaut - d.deltaPosition.y * 120f / Screen.height, -25, 60);
-				}
-				if (Mathf.Abs((float)vitesse) > 0.5f) camCap = Mathf.LerpAngle(camCap, Cap(cap), 1 - Mathf.Exp(-0.9f * dt)); // elle revient dans son dos
-				Quaternion q = Quaternion.Euler(camHaut, camCap, 0);
+				if (Input.GetKeyDown(KeyCode.V) || Input.GetKeyDown(KeyCode.JoystickButton9)) voiture.ChangerVue();
+				souris = Voiture.Tourner(ref camCap, ref camHaut, -45, 0) ? 0 : souris + dt;
+				if (souris > 1.2f && Mathf.Abs((float)vitesse) > 0.5f) camCap = Mathf.LerpAngle(camCap, Cap(cap), 1 - Mathf.Exp(-0.9f * dt)); // elle revient dans son dos
+				bool retourne = Input.GetKey(KeyCode.B) || Input.GetKey(KeyCode.JoystickButton4);
+				Quaternion q = Quaternion.Euler(camHaut, camCap + (retourne ? 180 : 0), 0);
 				Vector3 tete = Axes.Vers(pos + new V3(0, 1.5, 0)), cote = q * new Vector3(0.35f, 0, 0), arriere = q * Vector3.back;
-				float l = H.DansVoiture || H.etat == Heros.Etat.Rejoint ? 4.2f : 3.1f;
+				bool yeux = Voiture.Vue == 2 && H.etat == Heros.Etat.Pied;
+				float l = (H.DansVoiture || H.etat == Heros.Etat.Rejoint ? 4.2f : Voiture.Vue == 1 ? 5.0f : 3.1f) * Voiture.Zoom;
 				if (Physics.SphereCast(tete, 0.18f, arriere, out RaycastHit h, l, Axes.Murs | Axes.Sol, QueryTriggerInteraction.Ignore)) l = Mathf.Max(0.6f, h.distance);
-				c.SetPositionAndRotation(tete + cote + arriere * l, q);
-				voiture.vue.fieldOfView = 55;
+				if (yeux) // ses yeux : la tete bouge avec les pas
+				{
+					V3 t = H.S.P[G.os["Head"]];
+					double cs = Math.Cos(cap), sn = Math.Sin(cap);
+					Vector3 o = Axes.Vers(pos + new V3(t.x * cs + t.z * sn, t.y + 0.07, t.z * cs - t.x * sn));
+					Vector3 devant = Quaternion.Euler(0, camCap + (retourne ? 180 : 0), 0) * new Vector3(0, 0, 0.17f);
+					c.SetPositionAndRotation(o + devant, q);
+				}
+				else c.SetPositionAndRotation(tete + cote + arriere * l, q);
+				voiture.vue.fieldOfView = yeux ? 68 : 55 + Mathf.Clamp01(((float)vitesse - 2) / 4) * 5;
 			}
 			if (fondu > 0) // passage doux entre la voiture et le personnage
 			{

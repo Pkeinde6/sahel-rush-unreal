@@ -1,6 +1,7 @@
 // Montre la circulation et les passants calcules par Circulation.cs.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Sahel;
 using UnityEngine;
 
@@ -25,6 +26,10 @@ namespace SahelRush
 
 		public Rue Vie { get; private set; }
 		Transform[] caisses, corps;
+		MeshRenderer[] peaux;
+		double[] allure;
+		bool[] freine;
+		float[] tient;
 		MeshFilter[] mailles;
 		int[] vues;
 		class Anime { public CorpsVisible vu; public Bonhomme b; public int passant = -1; }
@@ -51,6 +56,10 @@ namespace SahelRush
 			}
 			Vie.Demarrer(nombreAutos, nombrePassants);
 			caisses = new Transform[Vie.autos.Count];
+			peaux = new MeshRenderer[caisses.Length];
+			allure = new double[caisses.Length];
+			freine = new bool[caisses.Length];
+			tient = new float[caisses.Length];
 			for (int i = 0; i < caisses.Length; ++i)
 			{
 				Auto a = Vie.autos[i];
@@ -60,6 +69,7 @@ namespace SahelRush
 				b.SetVector("_Teinte", f.peinte ? Color.white : teintes[a.teinte % teintes.Length]); // deja lineaire
 				r.SetPropertyBlock(b);
 				caisses[i] = r.transform;
+				peaux[i] = r;
 			}
 			corps = new Transform[Vie.gens.Count];
 			mailles = new MeshFilter[corps.Length];
@@ -102,11 +112,13 @@ namespace SahelRush
 			if (heros && heros.APied)
 			{
 				Garees(true);
+				Freins((float)dt);
 				Vie.Avancer(dt, heros.Place(), heros.VitesseSol());
 				Montrer();
 				return;
 			}
 			Garees(false);
+			Freins((float)dt);
 			Vie.Avancer(dt, joueur.Place(), joueur.VitesseSol());
 			int i = Vie.Touche(joueur.Place(), out P2 n, out double trop);
 			if (i >= 0)
@@ -117,6 +129,25 @@ namespace SahelRush
 				Vie.Percuter(i, n, Math.Max(0.0, force));
 			}
 			Montrer();
+		}
+
+		void Freins(float dt) // les feux stop des voitures de la rue
+		{
+			for (int i = 0; i < caisses.Length; ++i)
+			{
+				Auto a = Vie.autos[i];
+				bool f = a.file >= 0 && (a.v < 0.3 || a.v < allure[i] - 1.2 * dt);
+				allure[i] = a.v;
+				tient[i] = f ? 0.25f : tient[i] - dt; // pas de clignotement
+				f = tient[i] > 0;
+				if (f == freine[i]) continue;
+				freine[i] = f;
+				FicheAuto q = autos[a.modele];
+				var b = new MaterialPropertyBlock();
+				b.SetVector("_Teinte", q.peinte ? Color.white : teintes[a.teinte % teintes.Length]);
+				b.SetVector("_Feux", new Vector4(f ? 1 : 0, 0, (float)q.modele.l, (float)q.modele.w));
+				peaux[i].SetPropertyBlock(b);
+			}
 		}
 
 		// ---------- le joueur prend une voiture de la rue
@@ -143,7 +174,7 @@ namespace SahelRush
 			for (int i = 0; i < corps.Length; ++i)
 			{
 				Passant g = Vie.gens[i];
-				if (deja[i] < 0 || g.assis || g.chemin < 0) continue;
+				if (deja[i] < 0 || g.assis || g.reserve || g.chemin < 0) continue;
 				double l = (g.pos - new P2(p.x, p.z)).Len();
 				if (l < portee) { portee = l; R = i; }
 			}
@@ -196,6 +227,7 @@ namespace SahelRush
 			{
 				Passant g = Vie.gens[i];
 				double loin = g.chemin < 0 ? 1e9 : (g.pos - Vie.joueur.c).Len();
+				if (g.reserve && loin < 48 && deja[i] < 0 && !animes.Any(a => a.passant < 0)) Ceder(); // le client passe toujours devant
 				if (deja[i] >= 0 && loin > 48) { animes[deja[i]].vu.Visible = false; animes[deja[i]].passant = -1; deja[i] = -1; }
 				if (deja[i] < 0 && loin < (g.assis ? 48 : 42)) Animer(i, g);
 				if (deja[i] >= 0) { corps[i].position = new Vector3(0, -1000, 0); Bouger(animes[deja[i]], g); continue; }
@@ -205,6 +237,15 @@ namespace SahelRush
 				corps[i].SetPositionAndRotation(Axes.Vers(new V3(g.pos.x, H(g.pos) + HautTrottoir, g.pos.z)), Axes.Rotation(new V3(Math.Sin(g.cap), 0, Math.Cos(g.cap)), new V3(0, 1, 0)));
 				corps[i].localScale = Vector3.one * (float)g.taille;
 			}
+		}
+
+		void Ceder() // le passant anime le plus loin rend son squelette
+		{
+			Anime a = animes.Where(x => !Vie.gens[x.passant].reserve).OrderByDescending(x => (Vie.gens[x.passant].pos - Vie.joueur.c).Len()).FirstOrDefault();
+			if (a == null) return;
+			a.vu.Visible = false;
+			deja[a.passant] = -1;
+			a.passant = -1;
 		}
 
 		void Animer(int i, Passant g)
@@ -223,8 +264,9 @@ namespace SahelRush
 		void Bouger(Anime a, Passant g)
 		{
 			double dt = Math.Min(Time.deltaTime, 0.05);
+			a.b.Appelle = g.appelle && g.vite < 0.4;
 			if (g.assis) a.b.Jouer("assis", dt);
-			else if (g.allure == 0 && g.vite < 0.15) a.b.Jouer(g.geste, dt);
+			else if ((g.allure == 0 || g.reserve) && g.vite < 0.15) a.b.Jouer(g.geste, dt);
 			else a.b.Bouger(dt, g.vite / g.taille);
 			double y = g.assis ? g.haut : Vie.plan.Haut(g.pos.x, g.pos.z) + HautTrottoir;
 			if (!g.assis) a.b.PoserPieds((x, z) => Axes.SolSous(x, y, z), new V3(g.pos.x, y, g.pos.z), g.cap, dt);

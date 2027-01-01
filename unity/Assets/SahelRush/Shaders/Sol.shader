@@ -17,6 +17,7 @@ Shader "SahelRush/Sol"
 		_Blanc ("Sans teinte", Float) = 0
 		_Teinte ("Teinte", Vector) = (1, 1, 1, 0)
 		_Fer ("Fer", Vector) = (1, 1, 1, 0)
+		_Feux ("Feux", Vector) = (0, 0, 0, 0)
 	}
 	SubShader
 	{
@@ -33,6 +34,7 @@ Shader "SahelRush/Sol"
 			#pragma fragment Image
 			#pragma multi_compile_instancing
 			#pragma multi_compile_fog
+			#pragma multi_compile _ _ADDITIONAL_LIGHTS
 			#pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
 			#pragma multi_compile_fragment _ _SHADOWS_SOFT
 			#pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION

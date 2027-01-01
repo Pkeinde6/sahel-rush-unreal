@@ -17,6 +17,7 @@ Modèles modifiés pour le jeu : allégés, recolorés, matières simplifiées.
 - « Iveco Daily 1982 - Lowpoly » par kekomag : https://sketchfab.com/3d-models/119983cb33de4fb9835d65650f695f02
 - « Volvo F12 1977 Lowpoly » par kekomag : https://sketchfab.com/3d-models/615c7ce65bb14435aa6f5322d8a64e75
 - « Car Rapide » par gamehubgamehubsenegal, CC BY 4.0, modifié : https://sketchfab.com/3d-models/car-rapide-68e660b63471458885fe4fca26615757
+- « Car Rapide Senegal » par Muhammad-ngom, allégé, bagages ajoutés : https://sketchfab.com/3d-models/car-rapide-senegal-8a9c951ee4064f8bb36bf5285903d04b
 - Car rapide peint de l'affiche : modèle de KidBi-Gaming (Sketchfab), CC BY 4.0, repeint pour le jeu
 - « Low Poly Lamborghini Urus » par SharkyStudios : https://sketchfab.com/3d-models/low-poly-lamborghini-urus-f53a9e268c144aec9cc4b1a7b3f0fe27
 - « Dacia Logan Low Poly » par solid3DDD : https://sketchfab.com/3d-models/dacia-logan-low-poly-aedc2d2f43fb40639d17b77f3f5c8d47

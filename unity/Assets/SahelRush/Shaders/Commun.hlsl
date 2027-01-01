@@ -2,6 +2,9 @@
 // Les uv gardent le sens des fichiers du jeu (v vers le bas) : lire() retourne v au moment de lire l image.
 #ifndef SAHEL_COMMUN
 #define SAHEL_COMMUN
+#if defined(GENRE_OBJET) || defined(GENRE_SIMPLE)
+#define AVEC_FEUX
+#endif
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Formules.hlsl"
@@ -20,6 +23,7 @@ float3 _LightDirection;
 UNITY_INSTANCING_BUFFER_START(Exemplaire)
 	UNITY_DEFINE_INSTANCED_PROP(float4, _Teinte) // couleur du mur ou de la voiture ; w : hauteur du sol
 	UNITY_DEFINE_INSTANCED_PROP(float4, _Fer)
+	UNITY_DEFINE_INSTANCED_PROP(float4, _Feux) // frein, phares, demi longueur, demi largeur ; 0 : pas une voiture
 UNITY_INSTANCING_BUFFER_END(Exemplaire)
 
 struct Entree
@@ -77,6 +81,10 @@ Milieu Sommet(Entree e)
 	#endif
 	o.u01 = float4(e.u0, e.u1);
 	o.u2 = float3(e.u2, ComputeFogFactor(o.sv.z));
+	#ifdef AVEC_FEUX
+	o.u01.zw = e.pos.xy;
+	o.u2.x = e.pos.z;
+	#endif
 	o.c = e.c;
 	return o;
 }
@@ -88,6 +96,13 @@ Matiere Lire(Milieu i)
 	m.metal = _Metal;
 	m.alpha = 1;
 	float2 u = i.u01.xy;
+#if defined(GENRE_MUR) || defined(GENRE_FER) || defined(GENRE_IMMEUBLE)
+	float2 ho = i.n.xz; // le long du mur, quelle que soit la direction de la rue
+	float tour = (floor(atan2(ho.y, ho.x) * 7.6394 + 0.37) + 0.13) / 7.6394; // 48 directions : pas de bande brouillee dans l arrondi des coins
+	ho = dot(ho, ho) > 0.04 ? float2(cos(tour), sin(tour)) : float2(0.707, 0.707);
+	float x = i.w.z * ho.x - i.w.x * ho.y;
+	float3 N1 = LIRE(_Bruit, float2(x * 0.55, i.w.y * 0.04)).rgb, N2 = LIRE(_Bruit, float2(x * 0.11, i.w.y * 0.13)).rgb, N3 = LIRE(_Bruit, float2(x, i.w.y) * 0.37).rgb;
+#endif
 #if defined(GENRE_MUR) || defined(GENRE_FER)
 	float3 T = LIRE(_Image, u).rgb;
 	m.uvn = u;
@@ -95,13 +110,30 @@ Matiere Lire(Milieu i)
 	m.rugueux = LIRE(_Brillant, u).g;
 	#ifdef GENRE_MUR
 	float4 q = UNITY_ACCESS_INSTANCED_PROP(Exemplaire, _Teinte);
-	// coulures verticales, grandes taches, hauteur au dessus du sol ; l axe z d Unity est l inverse de celui du jeu
-	float x = i.w.x - i.w.z;
-	float3 N1 = LIRE(_Bruit, float2(x * 0.55, i.w.y * 0.04)).rgb, N2 = LIRE(_Bruit, float2(x * 0.11, i.w.y * 0.13)).rgb;
-	m.couleur = f_mur(T, i.c.rgb, lerp(q.rgb, 1.0, _Blanc), N1, N2, i.w.y - q.w);
+	m.couleur = f_mur(T, i.c.rgb, lerp(q.rgb, 1.0, _Blanc), N1, N2, N3, i.w.y - q.w);
+	m.couleur = lerp(i.c.rgb * float3(0.34, 0.305, 0.262), m.couleur, i.c.a);
+	m.couleur = lerp(m.couleur, f_toit(m.couleur, LIRE(_Bruit, i.w.xz / 9.0).rgb), smoothstep(0.7, 0.9, i.n.y) * step(2.6, i.w.y - q.w)); // alpha 0 : ciment nu des coins casses
 	#else
 	m.couleur = f_facade(T, i.c.rgb, UNITY_ACCESS_INSTANCED_PROP(Exemplaire, _Fer).rgb);
 	#endif
+#elif defined(GENRE_IMMEUBLE)
+	// immeuble vu de loin et murs aveugles ; alpha de l image : partie peinte ; alpha des sommets : hauteur / 12 m
+	float4 T = LIRE(_Image, u);
+	m.uvn = u;
+	m.relief = 1;
+	m.couleur = lerp(T.rgb * 0.8, f_mur(T.rgb, i.c.rgb, 1.0, N1, N2, N3, i.c.a * 12.0), T.a);
+	m.couleur = lerp(m.couleur, f_toit(m.couleur, LIRE(_Bruit, i.w.xz / 9.0).rgb), smoothstep(0.7, 0.9, i.n.y)); // terrasse en ciment sale
+#elif defined(GENRE_TOIT)
+	m.couleur = f_toit(_Couleur.rgb, LIRE(_Bruit, i.w.xz / 9.0).rgb);
+#elif defined(GENRE_LOINTAIN)
+	m.couleur = f_lointain(i.c.rgb, u, fwidth(u) / float2(3.0, 3.1), LIRE(_Bruit, i.w.xz / 37.0 + i.w.y * 0.03).rgb);
+#elif defined(GENRE_MER)
+	m.couleur = _Couleur.rgb;
+#elif defined(GENRE_SABLE)
+	m.uvn = i.w.xz / 1.7;
+	m.relief = 1;
+	m.couleur = f_sable(u, i.w.xz, i.c.rgb, LIRE(_Bruit, i.w.xz / 5.7).rgb, LIRE(_Bruit, i.w.xz / 53.0).rgb, LIRE(_Sable, m.uvn).rgb, LIRE(_Bruit, float2(u.y / 1.3, u.x / 90.0)).g * 0.6 + LIRE(_Bruit, float2(u.y / 4.3 + 0.37, u.x / 160.0)).r * 0.4);
+	m.rugueux = lerp(_Rugueux, 0.30, i.c.g * i.c.g); // sable mouille
 #elif defined(GENRE_SOL)
 	float2 P = u * 774.0;
 	m.uvn = P / 4.0;
@@ -132,6 +164,18 @@ Matiere Lire(Milieu i)
 	m.alpha = T.a;
 	m.lueur = m.couleur * _Lueur;
 #endif
+#ifdef AVEC_FEUX // les lampes : rouge aux coins arriere, claire aux coins avant (l avant est -z)
+	float4 F = UNITY_ACCESS_INSTANCED_PROP(Exemplaire, _Feux);
+	if (F.x + F.y > 0.0)
+	{
+		float3 p = float3(abs(i.u01.z), i.u01.w, i.u2.x), c = m.couleur;
+		float coin = smoothstep(0.42, 0.55, p.x / F.w) * smoothstep(0.42, 0.50, p.y) * (1.0 - smoothstep(1.15, 1.25, p.y));
+		float rouge = saturate((c.r - 2.2 * max(c.g, c.b)) * 8.0) * saturate(c.r * 6.0 - 0.3);
+		float clair = saturate(min(c.r, min(c.g, c.b)) * 5.0 - 0.9);
+		m.lueur += float3(5.0, 0.25, 0.12) * (F.x * coin * rouge * smoothstep(F.z - 0.45, F.z - 0.25, p.z));
+		m.lueur += float3(5.0, 4.6, 3.9) * (F.y * coin * clair * smoothstep(F.z - 0.45, F.z - 0.25, -p.z));
+	}
+#endif
 	return m;
 }
 
@@ -141,13 +185,24 @@ float3 Normale(Milieu i, Matiere m, float3 vue)
 	float3 dx = ddx(i.w), dy = ddy(i.w), g = cross(dx, dy), n = SafeNormalize(i.n);
 	g *= dot(g, vue) < 0 ? -1.0 : 1.0;
 	n *= dot(n, g) < 0 ? -1.0 : 1.0;
-	#if defined(GENRE_MUR) || defined(GENRE_FER) || defined(GENRE_SOL) || defined(GENRE_TROTTOIR)
+	#if defined(GENRE_MUR) || defined(GENRE_FER) || defined(GENRE_SOL) || defined(GENRE_TROTTOIR) || defined(GENRE_IMMEUBLE) || defined(GENRE_SABLE)
 	float2 ux = ddx(m.uvn), uy = ddy(m.uvn);
 	float3 py = cross(dy, n), px = cross(n, dx), t = py * ux.x + px * uy.x, b = -(py * ux.y + px * uy.y); // image : vert vers le haut, v vers le bas
 	float k = max(dot(t, t), dot(b, b));
 	float3 r = LIRE(_Relief, m.uvn).rgb * 2.0 - 1.0;
 	float sens = dot(cross(dx, dy), n) < 0 ? -1.0 : 1.0;
 	if (k > 1e-20) n = normalize((t * r.x + b * r.y) * (sens / sqrt(k)) + n * max(r.z, 0.2));
+	#endif
+	#ifdef GENRE_SABLE // rides du vent, ornieres de la piste ; effacees au loin
+	float2 P = i.w.xz, S = i.u01.xy;
+	float no = LIRE(_Bruit, P / 3.1).r, f1 = P.x * 0.78 + P.y * 0.62 + no * 0.16, l1 = saturate(1.0 - fwidth(f1) * 9.0), l2 = saturate(1.0 - fwidth(S.y) * 7.0);
+	n.xz += float2(0.78, 0.62) * (cos(f1 * 52.0) * 0.17 * l1 * i.c.b);
+	n += SafeNormalize(cross(ddx(i.w) * ddy(S.x) - ddy(i.w) * ddx(S.x), n)) * ((LIRE(_Bruit, float2(S.y / 1.3, S.x / 90.0)).g - 0.48) * 0.55 * l2 * i.c.r);
+	n = normalize(n);
+	#endif
+	#ifdef GENRE_MER // trois houles qui se croisent, plus calmes au loin
+	float2 p = i.w.xz, v = (LIRE(_Bruit, p / 61.0 + _Time.y * float2(0.011, 0.007)).rg + LIRE(_Bruit, p / 23.0 - _Time.y * float2(0.016, 0.021)).gr + LIRE(_Bruit, p / 7.3 + _Time.y * float2(-0.03, 0.05)).rg) / 3.0 - 0.48;
+	n = normalize(float3(v.x, 1.0, v.y) * float3(1.6, 1.0, 1.6));
 	#endif
 	return n;
 }

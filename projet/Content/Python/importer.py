@@ -99,7 +99,7 @@ def saletes(m, T):
     G = unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR
     w = noeud(m, unreal.MaterialExpressionWorldPosition, -1900, 1300)
     R = []
-    for i, code in enumerate(("return float2((W.x+W.y)*0.0055,W.z*0.0004);", "return float2((W.x+W.y)*0.0011,W.z*0.0013);")):
+    for i, code in enumerate(("return float2((W.x+W.y)*0.0055,W.z*0.0004);", "return float2((W.x+W.y)*0.0011,W.z*0.0013);", "return float2((W.x+W.y)*0.0037,W.z*0.0037);")):
         FORMULES["_"] = code
         c = formule(m, "_", {"W": (w, "")}, -1600, 1300 + i * 300)
         c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT2)
@@ -107,7 +107,7 @@ def saletes(m, T):
     FORMULES["_"] = "return W.z*0.01-S;"
     h = formule(m, "_", {"W": (w, ""), "S": (noeud(m, unreal.MaterialExpressionPerInstanceCustomData, -1900, 1900, data_index=6), "")}, -1200, 1900)
     h.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
-    return {"N1": R[0], "N2": R[1], "H": (h, "")}
+    return {"N1": R[0], "N2": R[1], "N3": R[2], "H": (h, "")}
 
 def hauteur_sol():
     V = json.load(open(os.path.join(EXP, "vie_1_-1.json"), encoding="utf-8"))
@@ -121,7 +121,7 @@ def hauteur_sol():
 
 def matieres_objets(T, M):
     U = [unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, unreal.MaterialUsage.MATUSAGE_NANITE]
-    for n in ["objet"] + sorted(t for t in T if t.startswith("t_")): # voitures garees et mobilier
+    for n in ["objet"] + sorted(t for t in T if t.startswith(("t_", "carr"))): # voitures garees et mobilier
         m = materiau("M_objet_" + n)
         v = noeud(m, unreal.MaterialExpressionVertexColor, -900, 300)
         q = noeud(m, unreal.MaterialExpressionPerInstanceCustomData3Vector, -900, 600, data_index=0)
@@ -336,7 +336,7 @@ def voiture(M):
     v.set_editor_property("maillage_caisse", A[0])
     v.set_editor_property("maillages_roues", A[1:])
 
-FIXES = ("t_tata", "t_ddd", "carrapide2", "m_tissus", "m_fruits", "m_poisson") # deja peints
+FIXES = ("t_tata", "t_horaire", "t_ddd", "carrapide2", "m_tissus", "m_fruits", "m_poisson") # deja peints
 def pose_objet(e):
     a, b = math.cos(e[3]) * e[4], math.sin(e[3]) * e[4]
     if e[5] >= 1200: # deux roues sur le trottoir : la voiture penche
@@ -369,7 +369,7 @@ def objets(J, M):
     dire(total, "objets poses sur", sum(len(L) for L in J["objets"].values()))
 
 # demi longueur, demi largeur, vitesse m/s, part du trafic (memes parts que le jeu)
-CIRCULE = dict(t_taxi=(2.14, 1.0, 11, 26), t_clando=(2.14, 1.0, 11, 6), carrapide2=(2.9, 1.45, 8.5, 13), t_ndiaga=(3.5, 1.5, 9, 7), t_tata=(4.2, 1.05, 8, 8), t_ddd=(5.8, 1.51, 8, 6),
+CIRCULE = dict(t_taxi=(2.14, 1.0, 11, 26), t_clando=(2.14, 1.0, 11, 6), carrapide2=(2.55, 1.22, 8.5, 13), t_ndiaga=(3.5, 1.37, 9, 7), t_tata=(4.2, 1.26, 8, 6), t_horaire=(4.95, 1.26, 8, 2), t_ddd=(5.8, 1.51, 8, 6),
     t_cx=(2.38, 1.02, 11, 9), t_maz=(2.35, 1.0, 11.5, 9), t_cita=(2.18, .97, 11.5, 10), t_prado=(2.45, 1.18, 11, 8), t_hil=(2.5, 1.07, 11, 8), t_mini=(2.14, .9, 11, 4))
 PEINTS = FIXES + ("t_taxi", "t_clando", "t_ndiaga")
 def maillage_auto(n, M):

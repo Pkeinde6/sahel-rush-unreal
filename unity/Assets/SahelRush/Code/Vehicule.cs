@@ -24,6 +24,19 @@ namespace SahelRush
 		public Vector3 siege;
 		public float demi = 1, toit = 1.2f, longueur = 2.25f;
 
+		// lampes : x frein, y phares, z demi longueur, w demi largeur (voir Commun.hlsl)
+		[NonSerialized] public Vector4 teinte = Vector4.one;
+		float freinVu = -1, pharesVus = -1;
+		public void Allumer(float frein, float phares)
+		{
+			if (frein == freinVu && phares == pharesVus) return;
+			freinVu = frein; pharesVus = phares;
+			var b = new MaterialPropertyBlock();
+			b.SetVector("_Teinte", teinte);
+			b.SetVector("_Feux", new Vector4(frein, phares, longueur, demi));
+			foreach (MeshRenderer r in GetComponentsInChildren<MeshRenderer>(true)) if (r.name == "Caisse") r.SetPropertyBlock(b);
+		}
+
 		public Habitacle Habitacle => new Habitacle { siege = new V3(siege.x, siege.y, siege.z), demi = demi, toit = toit, longueur = longueur };
 		public void Ouvrir(double angle)
 		{
@@ -44,7 +57,8 @@ namespace SahelRush
 			v.toit = f.toit;
 			v.longueur = f.longueur;
 			var b = new MaterialPropertyBlock();
-			b.SetVector("_Teinte", peinte ? Color.white : teinte);
+			v.teinte = peinte ? Color.white : teinte;
+			b.SetVector("_Teinte", v.teinte);
 			MeshRenderer Piece(string nom, Transform pere, Mesh m, Material[] M)
 			{
 				var g = new GameObject(nom);

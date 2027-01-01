@@ -28,9 +28,14 @@ namespace SahelRush
 		[System.NonSerialized] public bool folle; // le conducteur a saute : elle continue seule
 		V3 depart, departAvant;
 		double reste;
-		float cap, images = 60;
+		float cap;
+		// ---------- camera : V change de vue, la souris tourne autour, B regarde derriere
+		public static int Vue; // 0 : derriere, 1 : plus loin, 2 : capot (ses yeux a pied)
+		public static float Zoom = 1;
+		float tour, haut = 9, souris = 9, recul, penche, secoue, chocAvant, derriere;
+		[System.NonSerialized] public bool phares;
+		Light[] feux;
 		SphereCollider boule;
-		GUIStyle style;
 		readonly Collider[] touches = new Collider[16];
 
 		void Awake()
@@ -85,6 +90,7 @@ namespace SahelRush
 			{
 				Vector2 p = Input.GetTouch(i).position;
 				if (p.x < Screen.width * 0.5f) C.volant = Outils.Borne((0.25 - p.x / Screen.width) * 6, -1, 1);
+				else if (p.y > Screen.height * 0.72f) continue; // le haut de l ecran tourne la vue
 				else if (p.y > Screen.height * 0.35f) C.gaz = 1;
 				else C.frein = 1;
 			}
@@ -162,7 +168,7 @@ namespace SahelRush
 			}
 			if (C.pos.y < depart.y - 60) Revenir();
 			Montrer(Time.deltaTime);
-			images = Mathf.Lerp(images, 1 / Mathf.Max(Time.unscaledDeltaTime, 1e-4f), 0.05f);
+			Feux();
 		}
 
 		float Cap() { Vector3 v = Axes.Vers(C.B.z); return Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; }
@@ -180,28 +186,101 @@ namespace SahelRush
 				roues[i].localRotation = Axes.Rotation(Outils.Tourner(z, x, r.angle), Outils.Tourner(haut, x, r.angle));
 			}
 			if (!vue || !vue.enabled || tenue) return;
-			// camera : derriere, un peu au dessus, sans entrer dans les murs
-			float v = (float)C.Vitesse();
-			cap = Mathf.LerpAngle(cap, Cap(), 1 - Mathf.Exp(-5 * dt));
-			Quaternion q = Quaternion.Euler(9, cap, 0);
-			Vector3 pivot = transform.position + Vector3.up * 1.3f, arriere = q * Vector3.back;
-			float l = 5.6f + 1.2f * Mathf.Clamp01(v / 60);
-			if (Physics.SphereCast(pivot, 0.2f, arriere, out RaycastHit h, l, Axes.Murs | Axes.Sol, QueryTriggerInteraction.Ignore)) l = Mathf.Max(1.5f, h.distance);
-			vue.transform.SetPositionAndRotation(pivot + arriere * l, q);
-			vue.fieldOfView = 52 + 12 * Mathf.Clamp01(v / 70) + 5 * (float)C.feu;
+			Filmer(dt);
 		}
 
-		void OnGUI()
+		public void ChangerVue() { Vue = (Vue + 1) % 3; souris = 9; }
+
+		// souris, molette et doigt : communs a la voiture et au personnage ; vrai si la vue a ete tournee
+		public static bool Tourner(ref float c, ref float h, float bas, float partie)
 		{
-			if (!vue || !vue.enabled || tenue) return;
-			style ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.LowerRight };
-			style.fontSize = Screen.height / 22;
-			string t = Mathf.RoundToInt(Mathf.Abs((float)C.Vitesse()) * 3.6f) + " km/h\nnitro " + Mathf.RoundToInt((float)C.nitro * 100) + " %\n" + Mathf.RoundToInt(images) + " images/s";
-			var r = new Rect(0, 0, Screen.width - 24, Screen.height - 18);
-			style.normal.textColor = Color.black;
-			GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), t, style);
-			style.normal.textColor = Color.white;
-			GUI.Label(r, t, style);
+			float x = Input.GetAxisRaw("Mouse X") * 2.2f, y = Input.GetAxisRaw("Mouse Y") * 1.8f;
+			Zoom = Mathf.Clamp(Zoom * (1 - Input.GetAxisRaw("Mouse ScrollWheel") * 0.8f), 0.7f, 2.2f);
+			for (int i = 0; i < Input.touchCount; ++i)
+			{
+				Touch d = Input.GetTouch(i);
+				if (d.position.x < Screen.width * 0.5f || d.position.y < Screen.height * partie) continue;
+				x += d.deltaPosition.x * 200f / Screen.width;
+				y += d.deltaPosition.y * 120f / Screen.height;
+			}
+			c += x;
+			h = Mathf.Clamp(h - y, bas, 60);
+			return Mathf.Abs(x) + Mathf.Abs(y) > 0.02f;
+		}
+
+		void Filmer(float dt)
+		{
+			if (Input.GetKeyDown(KeyCode.V) || Input.GetKeyDown(KeyCode.JoystickButton9)) ChangerVue();
+			float v = (float)C.Vitesse();
+			float k(float vite) => 1 - Mathf.Exp(-vite * dt);
+			// elle suit la direction ou la voiture va vraiment : en derapage on voit la voiture de travers
+			float glisse = Mathf.Clamp(Mathf.Atan2((float)C.vit.Dot(C.B.x), Mathf.Max(6, Mathf.Abs(v))) * Mathf.Rad2Deg, -35, 35);
+			cap = Mathf.LerpAngle(cap, Cap() - glisse * 0.5f, k(5));
+			souris = Tourner(ref tour, ref haut, -4, 0.72f) ? 0 : souris + dt;
+			if (souris > (Mathf.Abs(v) > 4 ? 1.6f : 6)) // sans la souris, elle revient derriere
+			{
+				tour = Mathf.LerpAngle(tour, 0, k(2.5f));
+				haut = Mathf.Lerp(haut, 9, k(2.5f));
+			}
+			bool retourne = Input.GetKey(KeyCode.B) || Input.GetKey(KeyCode.JoystickButton4);
+			derriere = retourne ? 180 : 0;
+			recul = Mathf.Lerp(recul, Mathf.Clamp((float)(C.gaz - C.frein) * 0.45f + (float)C.feu * 0.9f, -0.6f, 1.2f), k(3)); // l elan l eloigne, le frein la rapproche
+			penche = Mathf.Lerp(penche, Mathf.Clamp((float)C.rot.Dot(C.B.y) * v * 0.10f, -3.5f, 3.5f), k(4));
+			float choc = (float)C.choc;
+			if (choc > chocAvant) secoue = Mathf.Max(secoue, choc);
+			chocAvant = choc;
+			secoue *= Mathf.Exp(-4.5f * dt);
+			float t = Time.time, force = secoue * 2.2f + Mathf.Clamp01((Mathf.Abs(v) - 30) / 40) * 0.10f + (float)C.feu * 0.12f;
+			Quaternion tremble = Quaternion.Euler(force * Mathf.Sin(t * 41), force * Mathf.Sin(t * 33 + 1), penche + force * 0.6f * Mathf.Sin(t * 27 + 2));
+			float large = 52 + 12 * Mathf.Clamp01(v / 70) + 5 * (float)C.feu;
+			if (Vue == 2) // sur le capot
+			{
+				Quaternion r = transform.rotation * Quaternion.Euler(0, 180 + tour + derriere, 0) * Quaternion.Euler(Mathf.Clamp(haut - 7, -20, 30), 0, 0);
+				float z = retourne ? actuel.longueur + 0.2f : -(actuel.longueur * 0.42f);
+				vue.transform.SetPositionAndRotation(transform.position + transform.rotation * new Vector3(0, actuel.toit * 0.72f + 0.28f, z), r * tremble);
+				vue.fieldOfView = large + 8;
+				return;
+			}
+			Quaternion q = Quaternion.Euler(haut, cap + tour + derriere, 0);
+			float taille = actuel.longueur / 2.25f; // un car rapide demande plus de recul qu une berline
+			Vector3 pivot = transform.position + Vector3.up * (actuel.toit * 0.55f + 0.62f), arriere = q * Vector3.back;
+			float l = ((Vue == 1 ? 9.0f : 5.6f) * taille + 1.2f * Mathf.Clamp01(v / 60) + recul) * Zoom;
+			if (Physics.SphereCast(pivot, 0.2f, arriere, out RaycastHit h, l, Axes.Murs | Axes.Sol, QueryTriggerInteraction.Ignore)) l = Mathf.Max(1.5f, h.distance);
+			vue.transform.SetPositionAndRotation(pivot + arriere * l, q * tremble);
+			vue.fieldOfView = large;
+		}
+
+		void Feux() // phares (L) et lumiere rouge du freinage sur la route ; les lampes elles memes s allument dans Commun.hlsl
+		{
+			if (Input.GetKeyDown(KeyCode.L) && !tenue) phares = !phares;
+			if (feux == null)
+			{
+				feux = new Light[3];
+				for (int i = 0; i < 3; ++i)
+				{
+					var g = new GameObject("Feu " + i);
+					g.transform.SetParent(transform, false);
+					feux[i] = g.AddComponent<Light>();
+					feux[i].type = i < 2 ? LightType.Spot : LightType.Point;
+					feux[i].color = i < 2 ? new Color(1, 0.93f, 0.80f, 1) : new Color(1, 0.06f, 0.03f, 1);
+					feux[i].range = i < 2 ? 45 : 5;
+					if (i < 2) feux[i].spotAngle = 62;
+					feux[i].shadows = LightShadows.None;
+				}
+			}
+			float L = actuel.longueur, W = actuel.demi;
+			for (int i = 0; i < 2; ++i)
+			{
+				feux[i].transform.localPosition = new Vector3((i * 2 - 1) * W * 0.68f, 0.68f, -L - 0.05f);
+				feux[i].transform.localRotation = Quaternion.Euler(-7, 180, 0);
+				feux[i].intensity = phares ? 60 : 0;
+				feux[i].enabled = phares;
+			}
+			float frein = !tenue && (C.frein > 0.05 || C.frein_main) ? 1 : 0;
+			feux[2].transform.localPosition = new Vector3(0, 0.7f, L + 0.35f);
+			feux[2].intensity = frein * 5 + (phares ? 1 : 0);
+			feux[2].enabled = frein > 0 || phares;
+			actuel.Allumer(Mathf.Max(frein, phares ? 0.3f : 0), phares ? 1 : 0);
 		}
 	}
 }

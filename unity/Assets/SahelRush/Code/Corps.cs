@@ -145,14 +145,15 @@ namespace Sahel
 	// ---------- l habit : onze parties souples, chacune accrochee a un os, en retard sur lui (ordre : outils/tissu.py)
 	public class Tissus
 	{
-		public static readonly string[] Os = { "L Forearm", "R Forearm", "L UpperArm", "R UpperArm", "L Calf", "R Calf", "L Thigh", "R Thigh", "Spine", "Spine", "Spine" };
-		static readonly string[] Bout = { "L Hand", "R Hand", "L Forearm", "R Forearm", "L Foot", "R Foot", "L Calf", "R Calf", null, null, null };
-		static readonly double[] Mou = { 0.030, 0.030, 0.018, 0.018, 0.034, 0.034, 0.016, 0.016, 0.050, 0.050, 0.055 }; // jeu maximum, m
-		public const int NB = 11;
+		public static readonly string[] Os = { "L Forearm", "R Forearm", "L UpperArm", "R UpperArm", "L Calf", "R Calf", "L Thigh", "R Thigh", "Spine", "Spine", "Spine", "Head" }; // le dernier : les cheveux
+		static readonly string[] Bout = { "L Hand", "R Hand", "L Forearm", "R Forearm", "L Foot", "R Foot", "L Calf", "R Calf", null, null, null, null };
+		static readonly double[] Mou = { 0.030, 0.030, 0.018, 0.018, 0.034, 0.034, 0.016, 0.016, 0.050, 0.050, 0.055, 0.085 }; // jeu maximum, m
+		public const int NB = 12, Cheveux = 11;
 		public readonly V3[] d = new V3[NB]; // decalage de chaque partie, repere de la personne
 		readonly V3[] v = new V3[NB], avant = new V3[NB], vite = new V3[NB];
 		double temps;
 		bool pret;
+		V3 droite; // le haut de la tete, dans le repere de son os
 		// avance : vitesse de la personne vers l avant, pour le vent de la course
 		public void Avancer(Squelette S, double dt, double avance)
 		{
@@ -179,6 +180,13 @@ namespace Sahel
 				F += i < 8 ? g - axe * g.Dot(axe) : default;
 				F = F - axe * (F.Dot(axe) * (i < 8 ? 0.75 : 0.6)); // il glisse peu le long du membre
 				F *= i < 8 ? 0.16 : 0.5;
+				if (i == Cheveux) // longs et lourds : ils trainent, se soulevent, et pendent vers le bas quand la tete se penche ou se retourne
+				{
+					Q4 t = S.R[S.G.os["Head"]];
+					if (!pret) droite = t.Inv() * new V3(0, 1, 0);
+					F = acc * -0.55 + air * 0.55 + air.Cross(new V3(0, 1, 0)) * (bat * 0.22 / Math.Max(1, la2)) + (t * droite - new V3(0, 1, 0)) * 4.2;
+					souple = 7.5;
+				}
 				double plein = d[i].Len() / Mou[i];
 				souple *= 1 + plein * plein * 0.8; // plus il est tendu, plus il tire
 				for (double h = Math.Min(dt, 0.05); h > 0; h -= 0.01)
@@ -187,7 +195,13 @@ namespace Sahel
 					v[i] += (F - d[i] * (souple * souple) - v[i] * (2 * 0.28 * souple)) * e;
 					d[i] += v[i] * e;
 				}
-				if (i >= 8) // la veste ne rentre pas dans le corps : devant elle part devant, dans le dos derriere
+				if (i == Cheveux) // ils ne traversent ni la nuque ni le visage
+				{
+					V3 av = S.R[S.G.os["Head"]] * (droite.Cross(S.R[S.G.os["Head"]].Inv() * new V3(1, 0, 0)) * -1);
+					double k = d[i].Dot(av);
+					if (k > 0.018) { d[i] -= av * (k - 0.018); double q = v[i].Dot(av); if (q > 0) v[i] -= av * q; }
+				}
+				else if (i >= 8) // la veste ne rentre pas dans le corps : devant elle part devant, dans le dos derriere
 				{
 					V3 n = dos * (i == 10 ? new V3(0, 0, -1) : new V3(i == 8 ? 0.45 : -0.45, 0, 0.9));
 					n = (i == 10 ? new V3(0, 0, -1) : new V3(i == 8 ? 0.45 : -0.45, 0, 0.9));
@@ -235,12 +249,46 @@ namespace Sahel
 			fondu = Math.Max(0, fondu - dt);
 			if (fondu > 0) pose.Meler(vieille, Outils.Doux(0, 1, fondu / fonduDuree));
 			S.Monde(pose);
+			appel += Outils.Borne((Appelle ? 1 : 0) - appel, -3 * dt, 2.2 * dt);
+			if (appel > 0) Heler(dt);
+			Essuyer(dt);
 			Choc(dt);
 			if (enCours == "bouge") Mains(dt, 0.16, 0.9); // main ouverte et molle, en marchant comme en courant (GTA 5 et 6)
 			else if (enCours == "mou") Mains(dt, mou != null ? 0.38 - 0.50 * Outils.Borne((mou.Vitesse - 1) / 5, 0, 1) : 0.3, 1); // il ecarte les doigts pour se rattraper, puis la main est molle
 			else if (Coups.Contains(enCours) || enCours == "pousse") Mains(dt, enCours == "pousse" ? 0.05 : 1.15, 1);
 			else if (enCours == "leve") Mains(dt, 0.05, 0.8); // paume a plat au sol
 			else Mains(dt, 0.3, 0); // le geste a deja ses doigts : il ne reste que la vie
+		}
+		// il s essuie le front : apres une chute, et de temps en temps quand il attend au soleil
+		public double essuie;
+		void Essuyer(double dt)
+		{
+			if (enCours != "bouge" || v > 2.2 || appel > 0) { essuie = Math.Max(0, essuie - 3 * dt); if (essuie <= 0 || enCours != "bouge") return; }
+			else if (essuie <= 0) { if (v < 0.1 && des.NextDouble() < dt / 50) essuie = 1; else return; }
+			essuie -= dt / 2.3;
+			double t = 1 - essuie, k = Outils.Doux(0, 0.28, t) * Outils.Doux(1, 0.72, t), x = Outils.Doux(0.25, 0.70, t);
+			if (k <= 0) return;
+			double cote = Math.Sign(S.P[S.G.os["R UpperArm"]].x);
+			S.Tourner(pose, "Neck", Q4.Axe(new V3(1, 0, 0), 0.16 * k));
+			V3 o = S.P[S.G.os["Head"]];
+			S.Viser(pose, "R UpperArm", "R Forearm", "R Hand", o + new V3(cote * (-0.03 + 0.15 * x), 0.095, 0.155), new V3(cote, -0.15, 0.5), k);
+			V3 m = S.P[S.G.os["R Finger2"]] - S.P[S.G.os["R Hand"]];
+			S.Tourner(pose, "R Hand", Q4.Entre(Q4.Un, Q4.Vers(m, new V3(-cote, 0.25, 0.10)), k * 0.8));
+			S.Tourner(pose, "Head", Q4.Axe(new V3(0, 1, 0), -cote * 0.12 * k * (x - 0.5)));
+		}
+		public bool Appelle; // il leve le bras pour arreter une voiture
+		double appel, signe;
+		void Heler(double dt)
+		{
+			signe += dt;
+			double k = Outils.Doux(0, 1, appel), cote = Math.Sign(S.P[S.G.os["R UpperArm"]].x), v = Math.Sin(signe * 6.1) * (0.6 + 0.4 * Math.Sin(signe * 0.9));
+			void Vers(string a, string b, V3 d)
+			{
+				V3 c = (S.P[S.G.os[b]] - S.P[S.G.os[a]]).Norm();
+				S.Tourner(pose, a, Q4.Vers(c, c * (1 - k) + d.Norm() * k));
+			}
+			Vers("R UpperArm", "R Forearm", new V3(cote * 0.62, 0.52, 0.50));
+			Vers("R Forearm", "R Hand", new V3(cote * (0.12 + 0.30 * v), 1, 0.25));
 		}
 		public static readonly List<string> Coups = new List<string> { "coup", "direct", "crochet" };
 		public static double Impact(string n) => n == "crochet" ? 0.56 : n == "direct" ? 0.30 : 0.24; // l instant ou le poing est au plus loin, mesure
@@ -320,28 +368,32 @@ namespace Sahel
 		double tempsMain, poids;
 		readonly double[] poignet = new double[2], poignet1 = new double[2], balance = new double[2], balance1 = new double[2], mainZ = new double[2];
 		V3[] axeDoigt;
+		public static V3[] AxesDoigts(Squelette S, Pose q, out V3[] longs, out V3[] paumes) // plier autour de ces axes ramene la pointe vers la paume
+		{
+			var axe = new V3[10];
+			longs = new V3[2]; paumes = new V3[2]; // dans le repere de la main
+			for (int c = 0; c < 2; ++c)
+			{
+				string k = c == 0 ? "L" : "R";
+				int d1 = S.G.os[k + " Finger1"], d4 = S.G.os[k + " Finger4"], p0 = S.G.os[k + " Finger0"];
+				V3 long_ = (q.r[d1] * S.place[S.G.os[k + " Finger11"]]).Norm(), large = S.place[d4] - S.place[d1];
+				large = (large - long_ * large.Dot(long_)).Norm();
+				V3 paume = large.Cross(long_).Norm(), pouce = S.place[p0] + q.r[p0] * S.place[S.G.os[k + " Finger01"]];
+				if (paume.Dot(pouce - S.place[d1]) < 0) paume = paume * -1; // le pouce est du cote de la paume
+				longs[c] = long_; paumes[c] = paume;
+				for (int d = 0; d < 5; ++d)
+				{
+					V3 l = d == 0 ? (q.r[p0] * S.place[S.G.os[k + " Finger01"]]).Norm() : (q.r[S.G.os[k + " Finger" + d]] * S.place[S.G.os[k + " Finger" + d + "1"]]).Norm();
+					axe[c * 5 + d] = l.Cross(d == 0 ? (paume + large * 0.8).Norm() : paume).Norm();
+				}
+			}
+			return axe;
+		}
 		protected void Mains(double dt, double ferme, double force)
 		{
 			if (!S.G.os.ContainsKey("L Finger1")) return;
 			Pose q = Repos();
-			if (axeDoigt == null)
-			{
-				axeDoigt = new V3[10];
-				for (int c = 0; c < 2; ++c)
-				{
-					string k = c == 0 ? "L" : "R";
-					int d1 = S.G.os[k + " Finger1"], d4 = S.G.os[k + " Finger4"], p0 = S.G.os[k + " Finger0"];
-					V3 long_ = (q.r[d1] * S.place[S.G.os[k + " Finger11"]]).Norm(), large = S.place[d4] - S.place[d1];
-					large = (large - long_ * large.Dot(long_)).Norm();
-					V3 paume = large.Cross(long_).Norm(), pouce = S.place[p0] + q.r[p0] * S.place[S.G.os[k + " Finger01"]];
-					if (paume.Dot(pouce - S.place[d1]) < 0) paume = paume * -1; // le pouce est du cote de la paume
-					for (int d = 0; d < 5; ++d)
-					{
-						V3 l = d == 0 ? (q.r[p0] * S.place[S.G.os[k + " Finger01"]]).Norm() : (q.r[S.G.os[k + " Finger" + d]] * S.place[S.G.os[k + " Finger" + d + "1"]]).Norm();
-						axeDoigt[c * 5 + d] = l.Cross(d == 0 ? (paume + large * 0.8).Norm() : paume).Norm(); // plier : la pointe va vers la paume
-					}
-				}
-			}
+			axeDoigt ??= AxesDoigts(S, q, out _, out _);
 			tempsMain += dt;
 			if (dt > 0 && enCours == "bouge") // le poignet traine derriere le bras, les doigts suivent
 				for (int c = 0; c < 2; ++c)
@@ -629,6 +681,7 @@ namespace Sahel
 			releve += dt / (DureeDe("leve") * 1.25);
 			double k = releve;
 			Faire("leve", Outils.Borne(k - 0.045 * Math.Sin(k * 2 * Math.PI), 0, 1), dt); // lent a partir, lent a finir
+			if (releve >= 1) essuie = 1;
 			return releve >= 1;
 		}
 		public void Jouer(string n, double dt) // un geste sur place

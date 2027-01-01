@@ -95,16 +95,28 @@ def boite_de(x, z, a, dx, dz): # point dans un rectangle tourne
 def ajouter_angles(j, d): # arete de mur : enduit arrondi, irregulier, ecorne
     G = {m['name']: m for m in j['meshes']}; Y = vue(j, bytes(d), G['mur_plein']['primitives'][0]['attributes']['TEXCOORD_0'], 2); a, b = Y.min(0), Y.max(0); base = G['mur_plein']['primitives'][0]
     for n in range(3):
-        # coin d enduit a 90 degres : murs en z <= 0 (face +z) et x <= 0 (face +x), arete arrondie, ciment gris la ou l enduit est tombe
-        R = random.Random(40 + n); P, N, U, C, I = [], [], [], [], []; ny = 62; trous = [(R.uniform(0, 3.1) if q else R.uniform(.15, .8), R.uniform(.10, .34), R.uniform(.05, .17), R.uniform(.05, .17)) for q in range(4)]
-        arc = [(-.016 + .024 * math.sin(t), -.016 + .024 * math.cos(t), math.sin(t), math.cos(t)) for t in np.linspace(0, math.pi / 2, 5)]; nk = len(arc) + 3
+        # coin d enduit a 90 degres : murs en z <= 0 (face +z) et x <= 0 (face +x). Arete ronde et irreguliere ; la ou l enduit est tombe, alpha 0 : ciment nu
+        R = np.random.default_rng(40 + n); P, N, U, C, I = [], [], [], [], []; ny = 72; D_ = (.17, .125, .09, .062, .04, .022)
+        def doux(pas): # bruit lisse le long de la hauteur
+            return np.interp(np.arange(ny + 1), np.arange(0, ny + pas, pas), R.uniform(0, 1, len(np.arange(0, ny + pas, pas))))
+        h_ = np.linspace(0, 3.1, ny + 1); large = []
+        trous = [(R.uniform(0, .5), R.uniform(.25, .5))] + [(R.uniform(.6, 3), R.uniform(.05, .28)) for _ in range(3)]
+        for c_ in range(2):
+            w = .012 * doux(3) + .020 * (doux(7) > .62)
+            for c, l in trous: w = np.maximum(w, np.sqrt(np.maximum(0, 1 - ((h_ - c) / l) ** 2)) * R.uniform(.06, .17) * (.55 + .6 * doux(2)))
+            large.append(w)
+        b_ = .006 + .011 * doux(5) + .004 * doux(1); nk = 2 * len(D_) + 4
         for y in range(ny + 1):
-            h = 3.1 * y / ny; w = [.03, .03]; nu_ = 0
-            for c, l, w1, w2 in trous:
-                f_ = max(0, 1 - ((h - c) / l) ** 2) ** .5
-                if f_ > 0: nu_ = 1; w[0] = max(w[0], .03 + w1 * f_ * R.uniform(.72, 1.1)); w[1] = max(w[1], .03 + w2 * f_ * R.uniform(.72, 1.1))
-            bas = 1 - .25 * max(0, 1 - h / .7); L = [(-w[0], -.003, 0, 1), (-w[0] + .007, .006, 0, 1)] + [(x, z, a_, b_) for x, z, a_, b_ in arc] + [(.006, -w[1] + .007, 1, 0), (-.003, -w[1], 1, 0)]
-            for k, (x, z, a_, b_) in enumerate(L): g = (.50 if nu_ else .93) * R.uniform(.88, 1.06) * bas; P.append((x, h, z)); N.append((a_, 0, b_)); U.append((a[0] + (b[0] - a[0]) * (.1 + .1 * k / nk), a[1] + (b[1] - a[1]) * h / 3.1)); C.append((g, g, g, 1))
+            casse = max(large[0][y], large[1][y]) > .03; bb = b_[y] * (.45 if casse else 1); r_ = .030; L = []
+            bosse = lambda d: bb * math.exp(-d / .045) + .003
+            for e_ in D_: L.append((-e_ - .02, bosse(e_), 0, 1, e_, 0))
+            for t in np.linspace(0, math.pi / 2, 5): L.append((bb + .003 - r_ + r_ * math.sin(t), bb + .003 - r_ + r_ * math.cos(t), math.sin(t), math.cos(t), 0, 0 if t < .8 else 1))
+            for e_ in D_[::-1]: L.append((bosse(e_), -e_ - .02, 1, 0, e_, 1))
+            for k, (x, z, a_, c_, e_, cote) in enumerate(L):
+                nu_ = large[cote][y] > e_ + .008 * R.uniform(-1, 1) and large[cote][y] > .012; bord = nu_ and y < ny and large[cote][min(ny, y + 1)] <= e_
+                g = R.uniform(.72, 1.16) * (.62 if bord else 1) if nu_ else R.uniform(.95, 1.0); i_ = .45 if nu_ else .10
+                P.append((x, h_[y], z)); q = np.array((a_ + R.uniform(-i_, i_), R.uniform(-i_, i_), c_ + R.uniform(-i_, i_))); N.append(tuple(q / np.linalg.norm(q))); C.append((g, g, g, 0 if nu_ else 1))
+                U.append((a[0] + (b[0] - a[0]) * (.12 + (e_ if cote else -e_) / 3), a[1] + (b[1] - a[1]) * h_[y] / 3.1))
         for y in range(ny):
             for k in range(nk): q = y * (nk + 1) + k; I += [q, q + 1, q + nk + 1, q + 1, q + nk + 2, q + nk + 1]
         at = {}
@@ -205,6 +217,9 @@ def poser(source, sortie):
             marche = any(math.hypot(e[1] - q[0], e[2] - q[1]) < PM['rayon_m'] for q in marches); cle = (e[0], marche); L = PM['suite'] if marche else B_['rues']['suites'][e[0]]; e[8] = NUM[L[rang.get(cle, 0) % len(L)]]; rang[cle] = rang.get(cle, 0) + 1
         e[4][e[5]:e[5] + 4] += np.array([(e[8] % 8 - e[6]) / 8, (e[8] // 8 - e[7]) / 4], np.float32)
     posees = devant; print(vrais, 'vrais commerces a leur place')
+    for m in j['meshes']: # alpha des sommets : hauteur au dessus du sol / 12 m, pour salir le bas des murs eloignes et aveugles
+        if not m['name'].startswith(('loin', 'cachees')): continue
+        for p in m['primitives']: V_ = vue(j, d, p['attributes']['POSITION'], 3); vue(j, d, p['attributes']['COLOR_0'], 4)[:, 3] = [min(1, max(0, (e[1] - sol(min(1538, max(766, e[0])), min(2, max(-770, e[2])))) / 12)) for e in V_]
     print(len(posees), 'devantures'); sauver(sortie + '/s_1_-1.glb', j, d)
     rue = lambda x, z: (1369 < x < 1448) and abs(z - np.interp(x, (1370, 1412, 1448), (-206, -199, -190))) < 4.2 # Rue des Messageries : chaussee, pas un jardin
     from PIL import Image # masque du sol : rouge terre, vert sable, bleu herbe ; ici la photo montre du goudron

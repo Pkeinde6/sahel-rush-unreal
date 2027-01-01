@@ -85,10 +85,45 @@ namespace SahelRush
 			ph.voiture = v;
 			ph.rue = r;
 			ph.heros = h;
+			var e = new GameObject("Affichage").AddComponent<Affichage>();
+			e.voiture = v;
+			e.heros = h;
+			e.rue = r;
+			e.sol = Copie("carte_" + Secteur + ".bytes");
+			e.noms = Copie("noms_" + Secteur + ".json");
+			var c = new GameObject("Course").AddComponent<CourseVelo>();
+			c.voiture = v;
+			c.rue = r;
+			c.heros = h;
+			c.carte = e;
+			e.velo = c;
+			c.sable = M["sable"];
+			c.mat = M["velo"];
+			c.feuille = M["feuillage"];
+			c.mer = M["mer"];
+			c.poudre = M["poudre"];
+			c.nuage = M["nuage"];
+			// quelques nuages blancs autour de la ville
+			Mesh n = Nuages.Faire(26, 11);
+			AssetDatabase.DeleteAsset(D + "/Modeles/nuages.asset");
+			AssetDatabase.CreateAsset(n, D + "/Modeles/nuages.asset");
+			var ciel = new GameObject("Nuages");
+			ciel.transform.position = new Vector3(1152, 0, 384);
+			ciel.AddComponent<MeshFilter>().sharedMesh = n;
+			var rn = ciel.AddComponent<MeshRenderer>();
+			rn.sharedMaterial = M["nuage"];
+			rn.shadowCastingMode = ShadowCastingMode.Off;
 			if (!EditorSceneManager.SaveScene(scene, D + "/Plateau.unity")) throw new Exception("niveau non enregistre");
 			EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(D + "/Plateau.unity", true) };
 			AssetDatabase.SaveAssets();
 			Dire("OK quartier");
+		}
+
+		static TextAsset Copie(string f)
+		{
+			File.Copy(Path.Combine(Exp, f), Path.Combine(Racine, D, f), true);
+			AssetDatabase.ImportAsset(D + "/" + f);
+			return AssetDatabase.LoadAssetAtPath<TextAsset>(D + "/" + f);
 		}
 
 		// ---------- reglages du rendu
@@ -208,16 +243,28 @@ namespace SahelRush
 				Neuve("fer" + k, "Fer", I);
 			}
 			Simple("verre", .03f, .045f, .05f, .07f);
-			Simple("toit", .42f, .38f, .32f, .95f);
+			Material dalle = Neuve("toit", "Toit", ("_Bruit", "bruit")); // terrasse : ciment sale, taches de pluie
+			dalle.SetVector("_Couleur", new Vector4(.42f, .38f, .32f, 1));
+			dalle.SetFloat("_Rugueux", .95f);
 			Simple("cable", .02f, .02f, .02f, .6f);
 			Simple("marquage", .48f, .47f, .43f, .8f);
 			Simple("verre_tour", .05f, .08f, .1f, .08f);
 			Neuve("sol", "Sol", ("_Image", "worn_asphalt_diff"), ("_Relief", "worn_asphalt_nor"), ("_Sable", "gravelly_sand_diff"), ("_Bruit", "bruit"), ("_Carte", "goudron_" + Secteur)).SetFloat("_Rugueux", .9f);
 			Neuve("trottoir", "Trottoir", ("_Image", "interlocking_concrete_pavers_diff"), ("_Relief", "interlocking_concrete_pavers_nor"), ("_Bruit", "bruit")).SetFloat("_Rugueux", .88f);
 			Neuve("boutique", "Boutique", ("_Image", "boutiques")).SetFloat("_Rugueux", .7f);
-			foreach (string n in new[] { "facade_loin", "divers" }) Neuve(n, "Peint").SetFloat("_Rugueux", .9f);
+			Neuve("divers", "Peint").SetFloat("_Rugueux", .9f);
+			Neuve("facade_loin", "Immeuble", ("_Image", "facades"), ("_Relief", "facades_n"), ("_Bruit", "bruit")).SetFloat("_Rugueux", .88f);
+			Neuve("lointain", "Lointain", ("_Bruit", "bruit")).SetFloat("_Rugueux", .95f);
+			Material mer = Neuve("mer", "Mer", ("_Bruit", "bruit"));
+			mer.SetFloat("_Rugueux", .16f);
+			mer.SetVector("_Couleur", new Vector4(.018f, .062f, .075f, 1));
+			Neuve("sable", "Sable", ("_Sable", "gravelly_sand_diff"), ("_Relief", "gravelly_sand_nor"), ("_Bruit", "bruit")).SetFloat("_Rugueux", .93f);
+			Neuve("poudre", "Poussiere");
+			Neuve("nuage", "Nuage");
+			Simple("velo", 1, 1, 1, .48f, 0, 1);
+			Simple("feuillage", 1, 1, 1, .95f, 0, 1);
 			Neuve("objet", "Objet").SetFloat("_Rugueux", .6f);
-			foreach (string n in T.Keys.Where(n => n.StartsWith("t_"))) Neuve(n, "Objet", ("_Image", n)).SetFloat("_Rugueux", .3f);
+			foreach (string n in T.Keys.Where(n => n.StartsWith("t_") || n.StartsWith("carr"))) Neuve(n, "Objet", ("_Image", n)).SetFloat("_Rugueux", n.StartsWith("carr") ? .55f : .3f);
 			Material f = Neuve("feuille", "Feuille", ("_Image", "v_feuilles"));
 			f.SetFloat("_Coupe", .38f);
 			f.SetFloat("_Rugueux", .8f);
@@ -318,6 +365,16 @@ namespace SahelRush
 				if (q.Key == "relief" || q.Key == "cables" || q.Key.StartsWith("marques")) g.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
 				if (q.Key.StartsWith("loin_")) simples[int.Parse(q.Key.Substring(5))] = g.GetComponent<Renderer>();
 			}
+			// la vraie ville autour, en volumes simples, et l ocean
+			foreach (var q in Modeles("autour_" + Secteur + ".glb", M)) Poser(q.Key, q.Value, pere).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+			GameObject mer = GameObject.CreatePrimitive(PrimitiveType.Plane);
+			mer.name = "Ocean";
+			UnityEngine.Object.DestroyImmediate(mer.GetComponent<Collider>());
+			mer.transform.SetParent(pere, false);
+			mer.transform.position = new Vector3(1152, 0, 384);
+			mer.transform.localScale = new Vector3(1200, 1, 1200); // 12 km
+			mer.GetComponent<Renderer>().sharedMaterial = M["mer"];
+			mer.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
 			Bounds b = S["relief"].maille.bounds;
 			Dire(S.Count + " morceaux de quartier ; relief x " + b.min.x + " a " + b.max.x + ", z " + b.min.z + " a " + b.max.z + " ; attendu 765 a 1539, -3 a 771");
 			if (Mathf.Abs(b.min.x - 765) > 1 || Mathf.Abs(b.max.z - 771) > 1) throw new Exception("le repere n est pas celui prevu");
@@ -385,7 +442,7 @@ namespace SahelRush
 			Dire(total + " morceaux de facade en " + Q.lots.Count + " lots");
 		}
 
-		static readonly HashSet<string> Fixes = new HashSet<string> { "t_tata", "t_ddd", "carrapide2", "m_tissus", "m_fruits", "m_poisson", "kiosque", "station", "abri_terminus", "racines0", "racines1", "racines2" }; // deja peints
+		static readonly HashSet<string> Fixes = new HashSet<string> { "t_tata", "t_horaire", "t_ddd", "carrapide2", "m_tissus", "m_fruits", "m_poisson", "kiosque", "station", "abri_terminus", "racines0", "racines1", "racines2" }; // deja peints
 		static readonly HashSet<string> SansChoc = new HashSet<string> { "m_bache", "massif", "bougain", "bougain2", "laurier", "haie", "racines0", "racines1", "racines2" };
 		static readonly HashSet<string> Creux = new HashSet<string> { "station", "abri_terminus" }; // on passe dessous
 
@@ -484,7 +541,7 @@ namespace SahelRush
 			RenderSettings.ambientGroundColor = new Color(.36f, .31f, .25f);
 			RenderSettings.fog = true; // brume de Dakar
 			RenderSettings.fogMode = FogMode.Exponential;
-			RenderSettings.fogDensity = .0016f;
+			RenderSettings.fogDensity = .0009f; // on voit la ville a 2 km, voilee de poussiere
 			RenderSettings.fogColor = new Color(.74f, .77f, .79f);
 			var r = new GameObject("Reflets").AddComponent<ReflectionProbe>();
 			r.mode = ReflectionProbeMode.Realtime;
@@ -540,7 +597,7 @@ namespace SahelRush
 			var c = new GameObject("Camera") { tag = "MainCamera" };
 			v.vue = c.AddComponent<Camera>();
 			v.vue.nearClipPlane = .15f;
-			v.vue.farClipPlane = 2500;
+			v.vue.farClipPlane = 4000;
 			c.AddComponent<AudioListener>();
 			UniversalAdditionalCameraData u = v.vue.GetUniversalAdditionalCameraData();
 			u.renderPostProcessing = true;
@@ -880,7 +937,7 @@ namespace SahelRush
 
 		// ---------- circulation et passants : demi longueur, demi largeur, m/s, part du trafic (memes parts que le jeu)
 		static readonly (string, double, double, double, double)[] Circule = {
-			("t_taxi", 2.14, 1.0, 11, 26), ("t_clando", 2.14, 1.0, 11, 6), ("carrapide2", 2.9, 1.45, 8.5, 13), ("t_ndiaga", 3.5, 1.5, 9, 7), ("t_tata", 4.2, 1.05, 8, 8), ("t_ddd", 5.8, 1.51, 8, 6),
+			("t_taxi", 2.14, 1.0, 11, 26), ("t_clando", 2.14, 1.0, 11, 6), ("carrapide2", 2.55, 1.22, 8.5, 13), ("t_ndiaga", 3.5, 1.37, 9, 7), ("t_tata", 4.2, 1.26, 8, 6), ("t_horaire", 4.95, 1.26, 8, 2), ("t_ddd", 5.8, 1.51, 8, 6),
 			("t_cx", 2.38, 1.02, 11, 9), ("t_maz", 2.35, 1.0, 11.5, 9), ("t_cita", 2.18, .97, 11.5, 10), ("t_prado", 2.45, 1.18, 11, 8), ("t_hil", 2.5, 1.07, 11, 8), ("t_mini", 2.14, .9, 11, 4) };
 
 		static RueVivante PoserRue(Dictionary<string, object> J, string vie, Voiture v, Dictionary<string, Material> M)

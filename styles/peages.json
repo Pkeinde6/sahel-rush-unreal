@@ -1,0 +1,66 @@
+{
+ "source": "OpenStreetMap (ODbL), 1er janvier 2027",
+ "note": "Péages de l'autoroute, à construire avec l'autoroute.",
+ "lieux": [
+  {
+   "x": 2905.8,
+   "z": -8404.8,
+   "lat": 14.746034,
+   "lon": -17.413017,
+   "genre": "toll_booth",
+   "nom": "",
+   "osm": "node/1644180200",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 3165.4,
+   "z": -8351.6,
+   "lat": 14.745553,
+   "lon": -17.410607,
+   "genre": "toll_booth",
+   "nom": "",
+   "osm": "node/3923403033",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 17017.0,
+   "z": -8258.4,
+   "lat": 14.74471,
+   "lon": -17.281984,
+   "genre": "toll_gantry",
+   "nom": "Péage",
+   "osm": "node/7858609059",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 17031.4,
+   "z": -8323.9,
+   "lat": 14.745302,
+   "lon": -17.28185,
+   "genre": "toll_gantry",
+   "nom": "Péage",
+   "osm": "node/7858556345",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 24945.2,
+   "z": -4700.2,
+   "lat": 14.712521,
+   "lon": -17.208364,
+   "genre": "toll_booth",
+   "nom": "",
+   "osm": "node/7559237452",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 24957.6,
+   "z": -4704.4,
+   "lat": 14.712559,
+   "lon": -17.208248,
+   "genre": "toll_booth",
+   "nom": "",
+   "osm": "node/7559237451",
+   "photo": "pas vérifié"
+  }
+ ]
+}

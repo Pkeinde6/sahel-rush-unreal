@@ -146,6 +146,8 @@ namespace Sahel
 		public Passant ami; // ils se parlent : le premier place le second
 		public bool second, assis;
 		public int siege = -1;
+		public bool reserve, appelle; // client : il ne suit plus la foule ; il fait signe
+		public P2? vers; // il va droit a ce point
 		public double haut, vite; // haut : sol sous le banc ; vite : vitesse reelle
 	}
 
@@ -486,8 +488,41 @@ namespace Sahel
 			return false;
 		}
 
+		void Client(Passant g, double dt) // il attend, regarde la voiture, puis marche jusqu a elle ou jusqu a sa porte
+		{
+			if (g.chemin < 0) { g.vite = 0; return; } // dans la voiture
+			P2 d = (g.vers ?? joueur.c) - g.pos;
+			double l = d.Len(), v = g.vers != null && l > 0.15 ? 1.5 : 0;
+			double tourne = l > 0.3 ? Math.IEEERemainder(Math.Atan2(d.x, d.z) - g.cap, 6.283185307179586) : 0;
+			g.cap += Outils.Borne(tourne, -4 * dt, 4 * dt);
+			v *= Math.Max(0.0, Math.Cos(tourne));
+			g.v += Outils.Borne(v - g.v, -5 * dt, 2.5 * dt);
+			double fait = Math.Min(g.v * dt, l);
+			if (fait > 0) g.pos += d * (fait / l);
+			double trop = Boite.Contact(new Boite(g.pos, new P2(0, 1), 0.25, 0.25), joueur, out P2 n);
+			if (trop > 0) g.pos += n * trop;
+			g.vite += (fait / Math.Max(dt, 1e-4) - g.vite) * Math.Min(1, dt * 10);
+			g.phase += fait / (pas[g.qui] * g.taille);
+			g.phase -= Math.Floor(g.phase);
+			g.pose = fait < 0.15 * dt ? -1 : g.phase;
+		}
+		public void Liberer(Passant g, bool disparait) // il redevient un passant comme les autres
+		{
+			g.reserve = g.appelle = false;
+			g.vers = null;
+			if (disparait) { g.chemin = -1; g.pos = new P2(1e6, 1e6); return; }
+			double m = 1e9;
+			for (int c = 0; c < plan.trottoirs.Count; ++c)
+			{
+				Trace t = plan.trottoirs[c];
+				for (double s = 0.5; s < t.Longueur; s += 1) { double e = (t.A(s) - g.pos).Len(); if (e < m) { m = e; g.chemin = c; g.s = s; } }
+			}
+			g.ecart = g.pos - plan.trottoirs[g.chemin].A(g.s);
+		}
+
 		void Avancer(Passant g, double dt)
 		{
+			if (g.reserve) { Client(g, dt); return; }
 			if (g.chemin < 0) { Naitre(g, proche); return; }
 			if (g.assis)
 			{

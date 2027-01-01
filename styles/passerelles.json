@@ -1,0 +1,1276 @@
+{
+ "source": "OpenStreetMap (ODbL), 1er janvier 2027",
+ "note": "Passerelles pour piétons, à construire avec leur quartier.",
+ "lieux": [
+  {
+   "x": -8486.1,
+   "z": -8552.8,
+   "lat": 14.747373,
+   "lon": -17.5188,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/801304176",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -8432.8,
+   "z": -8518.3,
+   "lat": 14.747061,
+   "lon": -17.518305,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/322868771",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -8427.8,
+   "z": -8560.7,
+   "lat": 14.747445,
+   "lon": -17.518258,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/801304173",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -8395.8,
+   "z": -8564.0,
+   "lat": 14.747474,
+   "lon": -17.517962,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/801304167",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -8350.8,
+   "z": -8567.7,
+   "lat": 14.747507,
+   "lon": -17.517543,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/801304165",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -8253.3,
+   "z": -8453.4,
+   "lat": 14.746474,
+   "lon": -17.516638,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/801304175",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -7034.7,
+   "z": -6457.7,
+   "lat": 14.72842,
+   "lon": -17.505323,
+   "genre": "path",
+   "nom": "",
+   "osm": "way/954436376",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -5063.9,
+   "z": -9275.2,
+   "lat": 14.753908,
+   "lon": -17.487022,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/335585467",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -3574.2,
+   "z": -7223.9,
+   "lat": 14.735352,
+   "lon": -17.47319,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/399422679",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -3434.7,
+   "z": -6325.6,
+   "lat": 14.727225,
+   "lon": -17.471894,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/336377084",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -3341.2,
+   "z": -5731.3,
+   "lat": 14.721848,
+   "lon": -17.471026,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/336377093",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -3265.2,
+   "z": -3972.3,
+   "lat": 14.705935,
+   "lon": -17.47032,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/167469354",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -3104.1,
+   "z": -9369.6,
+   "lat": 14.754762,
+   "lon": -17.468823,
+   "genre": "path",
+   "nom": "",
+   "osm": "way/178683481",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -2998.9,
+   "z": -8000.9,
+   "lat": 14.74238,
+   "lon": -17.467847,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/399203852",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -2867.6,
+   "z": -8219.2,
+   "lat": 14.744355,
+   "lon": -17.466627,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/179158043",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -2862.5,
+   "z": -8442.8,
+   "lat": 14.746378,
+   "lon": -17.466581,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/323663241",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -2837.7,
+   "z": -8435.4,
+   "lat": 14.746311,
+   "lon": -17.46635,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/323663261",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -2695.2,
+   "z": -8940.2,
+   "lat": 14.750877,
+   "lon": -17.465027,
+   "genre": "path",
+   "nom": "",
+   "osm": "way/335585476",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -2226.5,
+   "z": -1289.5,
+   "lat": 14.681666,
+   "lon": -17.460674,
+   "genre": "path",
+   "nom": "",
+   "osm": "way/675527555",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -2226.3,
+   "z": -1652.8,
+   "lat": 14.684952,
+   "lon": -17.460673,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1428327413",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -1977.2,
+   "z": -8868.2,
+   "lat": 14.750226,
+   "lon": -17.45836,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1241461515",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -1971.7,
+   "z": -8859.3,
+   "lat": 14.750146,
+   "lon": -17.458308,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1241461516",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -1561.9,
+   "z": -8288.6,
+   "lat": 14.744983,
+   "lon": -17.454504,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/401505187",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -1438.9,
+   "z": -2771.9,
+   "lat": 14.695076,
+   "lon": -17.453361,
+   "genre": "pedestrian",
+   "nom": "",
+   "osm": "way/197018294",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -1168.9,
+   "z": -8222.0,
+   "lat": 14.74438,
+   "lon": -17.450854,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/165397553",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -802.4,
+   "z": -10470.5,
+   "lat": 14.764722,
+   "lon": -17.447451,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1458715020",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -449.2,
+   "z": -8100.7,
+   "lat": 14.743283,
+   "lon": -17.444171,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/420062701",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -276.8,
+   "z": -3241.1,
+   "lat": 14.699321,
+   "lon": -17.442571,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120219730",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -274.4,
+   "z": -2619.5,
+   "lat": 14.693698,
+   "lon": -17.442548,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/98917386",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -251.7,
+   "z": -3097.5,
+   "lat": 14.698022,
+   "lon": -17.442338,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1462528945",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -228.1,
+   "z": -3240.6,
+   "lat": 14.699317,
+   "lon": -17.442118,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/98917311",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -207.6,
+   "z": -2776.7,
+   "lat": 14.69512,
+   "lon": -17.441928,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/809624090",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -193.2,
+   "z": -1935.8,
+   "lat": 14.687512,
+   "lon": -17.441794,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/98917108",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -192.3,
+   "z": -10605.9,
+   "lat": 14.765947,
+   "lon": -17.441786,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1458723065",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -189.5,
+   "z": -3229.3,
+   "lat": 14.699214,
+   "lon": -17.441759,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120219686",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -179.6,
+   "z": -3468.1,
+   "lat": 14.701375,
+   "lon": -17.441667,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/98917107",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -173.3,
+   "z": -3097.3,
+   "lat": 14.69802,
+   "lon": -17.441609,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1462528947",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -162.7,
+   "z": -3162.4,
+   "lat": 14.698609,
+   "lon": -17.441511,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120219684",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -138.3,
+   "z": -4344.8,
+   "lat": 14.709305,
+   "lon": -17.441284,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/98917346",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -123.6,
+   "z": -1581.4,
+   "lat": 14.684306,
+   "lon": -17.441148,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/476030935",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -101.5,
+   "z": -5322.2,
+   "lat": 14.718147,
+   "lon": -17.440942,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/98917381",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -99.2,
+   "z": -1598.7,
+   "lat": 14.684463,
+   "lon": -17.440921,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/98917432",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": -75.2,
+   "z": -4378.1,
+   "lat": 14.709606,
+   "lon": -17.440698,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1543279596",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 5.1,
+   "z": -6977.7,
+   "lat": 14.733124,
+   "lon": -17.439952,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/98917319",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 21.7,
+   "z": -7278.8,
+   "lat": 14.735848,
+   "lon": -17.439798,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/98917309",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 298.3,
+   "z": -5018.4,
+   "lat": 14.715399,
+   "lon": -17.43723,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/766439295",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 571.3,
+   "z": -10939.0,
+   "lat": 14.768959,
+   "lon": -17.434695,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1458723069",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 676.1,
+   "z": -8048.9,
+   "lat": 14.742815,
+   "lon": -17.433722,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/178828221",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 727.5,
+   "z": -5467.7,
+   "lat": 14.719464,
+   "lon": -17.433245,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1429203906",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 730.9,
+   "z": -5476.0,
+   "lat": 14.719539,
+   "lon": -17.433213,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1429203903",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 741.1,
+   "z": -8016.7,
+   "lat": 14.742523,
+   "lon": -17.433118,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/165397557",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 835.1,
+   "z": -5691.0,
+   "lat": 14.721484,
+   "lon": -17.432245,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120219704",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 836.6,
+   "z": -5745.0,
+   "lat": 14.721972,
+   "lon": -17.432231,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120219712",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 852.8,
+   "z": -5738.0,
+   "lat": 14.721909,
+   "lon": -17.432081,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120219710",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 858.3,
+   "z": -5698.2,
+   "lat": 14.721549,
+   "lon": -17.43203,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120219708",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 1079.5,
+   "z": -8129.2,
+   "lat": 14.743541,
+   "lon": -17.429976,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/151592374",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 1182.2,
+   "z": -6370.5,
+   "lat": 14.727631,
+   "lon": -17.429022,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/766439296",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 1309.2,
+   "z": -6514.7,
+   "lat": 14.728935,
+   "lon": -17.427843,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/474598917",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 1309.2,
+   "z": -6484.2,
+   "lat": 14.728659,
+   "lon": -17.427843,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/474598919",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 1309.7,
+   "z": -6500.4,
+   "lat": 14.728806,
+   "lon": -17.427839,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/474598915",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 1924.3,
+   "z": -6879.2,
+   "lat": 14.732233,
+   "lon": -17.422131,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/801434133",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 2194.5,
+   "z": -7075.4,
+   "lat": 14.734008,
+   "lon": -17.419622,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120219718",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 2244.7,
+   "z": -7089.7,
+   "lat": 14.734137,
+   "lon": -17.419156,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120219714",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 2248.1,
+   "z": -7086.2,
+   "lat": 14.734106,
+   "lon": -17.419125,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120219716",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 2328.8,
+   "z": -11581.4,
+   "lat": 14.774771,
+   "lon": -17.418375,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1174755028",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 2627.6,
+   "z": -8410.6,
+   "lat": 14.746086,
+   "lon": -17.4156,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/154954765",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 2650.3,
+   "z": -8402.4,
+   "lat": 14.746013,
+   "lon": -17.41539,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/154954754",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 2877.5,
+   "z": -7485.3,
+   "lat": 14.737716,
+   "lon": -17.41328,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/801428865",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 3101.5,
+   "z": -7549.9,
+   "lat": 14.7383,
+   "lon": -17.4112,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/801428871",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 4059.2,
+   "z": -7716.7,
+   "lat": 14.739809,
+   "lon": -17.402307,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120219723",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 4345.4,
+   "z": -59.9,
+   "lat": 14.670542,
+   "lon": -17.39965,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1111835008",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 4766.5,
+   "z": -8291.5,
+   "lat": 14.74501,
+   "lon": -17.395739,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/765497588",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 5232.7,
+   "z": -8835.0,
+   "lat": 14.749926,
+   "lon": -17.39141,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120229982",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 5233.4,
+   "z": -8852.5,
+   "lat": 14.750084,
+   "lon": -17.391403,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120229985",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 5412.1,
+   "z": -8422.0,
+   "lat": 14.74619,
+   "lon": -17.389745,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/494298173",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 5897.5,
+   "z": -8708.8,
+   "lat": 14.748784,
+   "lon": -17.385237,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/494202925",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 5899.6,
+   "z": -9519.7,
+   "lat": 14.75612,
+   "lon": -17.385218,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/802037974",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 6010.2,
+   "z": -8218.7,
+   "lat": 14.744351,
+   "lon": -17.384191,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/369655405",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 6250.8,
+   "z": -8613.5,
+   "lat": 14.747922,
+   "lon": -17.381956,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/494202908",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 6339.5,
+   "z": -8679.5,
+   "lat": 14.748519,
+   "lon": -17.381133,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/494202911",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 6450.0,
+   "z": -9833.1,
+   "lat": 14.758956,
+   "lon": -17.380106,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120230000",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 6471.8,
+   "z": -9824.9,
+   "lat": 14.758881,
+   "lon": -17.379904,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120229997",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 6504.8,
+   "z": -9852.0,
+   "lat": 14.759127,
+   "lon": -17.379598,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120229990",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 7083.4,
+   "z": -8973.3,
+   "lat": 14.751177,
+   "lon": -17.374225,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/493059169",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 7125.1,
+   "z": -10137.7,
+   "lat": 14.761711,
+   "lon": -17.373838,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120230004",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 7275.4,
+   "z": -10201.4,
+   "lat": 14.762287,
+   "lon": -17.372442,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1429060172",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 7645.5,
+   "z": -9240.0,
+   "lat": 14.75359,
+   "lon": -17.369006,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/493059143",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 7976.2,
+   "z": -10365.4,
+   "lat": 14.763771,
+   "lon": -17.365935,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/802037997",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 8358.2,
+   "z": -10411.4,
+   "lat": 14.764187,
+   "lon": -17.362387,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/802037992",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 8583.4,
+   "z": -9523.8,
+   "lat": 14.756158,
+   "lon": -17.360296,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/766250936",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 9011.7,
+   "z": -10500.9,
+   "lat": 14.764997,
+   "lon": -17.356319,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120230009",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 9012.6,
+   "z": -10487.4,
+   "lat": 14.764875,
+   "lon": -17.356311,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120230008",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 9109.9,
+   "z": -10504.2,
+   "lat": 14.765026,
+   "lon": -17.355408,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1016285857",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 9471.3,
+   "z": -10543.2,
+   "lat": 14.765379,
+   "lon": -17.352051,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/809624048",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 9492.4,
+   "z": -9778.4,
+   "lat": 14.758461,
+   "lon": -17.351855,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/766250933",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 10381.2,
+   "z": -8747.1,
+   "lat": 14.749131,
+   "lon": -17.343602,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/493890223",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 10436.9,
+   "z": -10101.8,
+   "lat": 14.761386,
+   "lon": -17.343085,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/765444222",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 10473.2,
+   "z": -10104.9,
+   "lat": 14.761414,
+   "lon": -17.342748,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1092843668",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 12946.7,
+   "z": -8454.7,
+   "lat": 14.746486,
+   "lon": -17.31978,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/494151294",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 13267.3,
+   "z": -6431.9,
+   "lat": 14.728186,
+   "lon": -17.316803,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1461883754",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 13449.2,
+   "z": -8155.8,
+   "lat": 14.743782,
+   "lon": -17.315113,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/810069173",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 13461.3,
+   "z": -8282.4,
+   "lat": 14.744927,
+   "lon": -17.315001,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120230013",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 13525.5,
+   "z": -8228.2,
+   "lat": 14.744437,
+   "lon": -17.314405,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1016285887",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 13569.4,
+   "z": -8189.7,
+   "lat": 14.744088,
+   "lon": -17.313997,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1016285886",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 14003.7,
+   "z": -9291.9,
+   "lat": 14.754059,
+   "lon": -17.309964,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/766250946",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 15601.8,
+   "z": -6537.6,
+   "lat": 14.729143,
+   "lon": -17.295125,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/766033054",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 16833.1,
+   "z": -5851.8,
+   "lat": 14.722938,
+   "lon": -17.283691,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120230021",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 16880.8,
+   "z": -5824.6,
+   "lat": 14.722693,
+   "lon": -17.283248,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1016285885",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 17358.2,
+   "z": -8204.4,
+   "lat": 14.744222,
+   "lon": -17.278816,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/766250949",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 17531.0,
+   "z": -5506.5,
+   "lat": 14.719815,
+   "lon": -17.277211,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/232650451",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 17660.7,
+   "z": -5450.4,
+   "lat": 14.719308,
+   "lon": -17.276007,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/232650385",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 17728.2,
+   "z": -5420.3,
+   "lat": 14.719035,
+   "lon": -17.275379,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/232650422",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 17799.1,
+   "z": -5414.3,
+   "lat": 14.718981,
+   "lon": -17.274721,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/340453665",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 17890.5,
+   "z": -5434.0,
+   "lat": 14.719159,
+   "lon": -17.273872,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/232650414",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 18273.0,
+   "z": -5071.5,
+   "lat": 14.71588,
+   "lon": -17.270321,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/766272120",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 18288.6,
+   "z": -5072.0,
+   "lat": 14.715885,
+   "lon": -17.270176,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/766272114",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 18312.7,
+   "z": -5069.3,
+   "lat": 14.71586,
+   "lon": -17.269952,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/766272116",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 18408.6,
+   "z": -5849.7,
+   "lat": 14.72292,
+   "lon": -17.269062,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/232650369",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 19152.9,
+   "z": -7517.2,
+   "lat": 14.738005,
+   "lon": -17.26215,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/232678280",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 19304.9,
+   "z": -4621.8,
+   "lat": 14.711812,
+   "lon": -17.260739,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/766033060",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 20230.5,
+   "z": -4044.9,
+   "lat": 14.706593,
+   "lon": -17.252144,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120237575",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 22123.3,
+   "z": -2908.6,
+   "lat": 14.696313,
+   "lon": -17.234568,
+   "genre": "footway",
+   "nom": "Passerelle de Bargny",
+   "osm": "way/233573441",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 22365.4,
+   "z": -2982.5,
+   "lat": 14.696982,
+   "lon": -17.23232,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1429040832",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 22375.4,
+   "z": -2986.4,
+   "lat": 14.697017,
+   "lon": -17.232227,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1429040830",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 22631.6,
+   "z": -3080.4,
+   "lat": 14.697868,
+   "lon": -17.229848,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120237578",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 22671.6,
+   "z": -3075.2,
+   "lat": 14.697821,
+   "lon": -17.229476,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120237579",
+   "photo": "pas vérifié"
+  },
+  {
+   "x": 22678.7,
+   "z": -3118.3,
+   "lat": 14.698211,
+   "lon": -17.22941,
+   "genre": "footway",
+   "nom": "",
+   "osm": "way/1120237583",
+   "photo": "pas vérifié"
+  }
+ ]
+}
