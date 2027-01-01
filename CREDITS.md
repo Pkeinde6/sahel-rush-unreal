@@ -37,6 +37,8 @@ Les noms et les formes des véhicules appartiennent à leurs constructeurs.
 
 Microsoft Rocketbox Avatar Library, licence MIT : export/gens/LICENCE-ROCKETBOX.txt. Tenues reteintes et poses de marche reprises du jeu.
 
+Gestes de chute, de lutte, de course et de coups : Universal Animation Library de Quaternius, licence CC0, adaptes a nos corps (outils/ual.py). Autres gestes : Microsoft Rocketbox, licence MIT.
+
 ## Lieux réels et photos de rue
 
 - Commerces, stations-service, garages et rues (`styles/`) : © les contributeurs d'OpenStreetMap, licence ODbL. https://www.openstreetmap.org/copyright

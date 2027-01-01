@@ -80,9 +80,11 @@ namespace SahelRush
 			Lumiere();
 			Voiture v = PoserVoiture(M);
 			RueVivante r = PoserRue(J, vie, v, M);
+			Joueur h = PoserHeros(v, r);
 			var ph = new GameObject("Photos").AddComponent<Photos>();
 			ph.voiture = v;
 			ph.rue = r;
+			ph.heros = h;
 			if (!EditorSceneManager.SaveScene(scene, D + "/Plateau.unity")) throw new Exception("niveau non enregistre");
 			EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(D + "/Plateau.unity", true) };
 			AssetDatabase.SaveAssets();
@@ -518,8 +520,23 @@ namespace SahelRush
 			var avant = new Vector3(Mathf.Cos(10 * Mathf.Deg2Rad), 0, -Mathf.Sin(10 * Mathf.Deg2Rad));
 			g.transform.SetPositionAndRotation(new Vector3(1065, 10, 315), Quaternion.LookRotation(-avant));
 			var v = g.AddComponent<Voiture>();
-			Poser("Caisse", Modeles(n + "_caisse.glb", M).Values.First(), g.transform);
-			v.roues = Enumerable.Range(0, 4).Select(i => Poser("Roue " + i, Modeles(n + "_roue_" + i + ".glb", M).Values.First(), g.transform).transform).ToArray();
+			Piece entiere = Modeles(n + "_caisse.glb", M).Values.First();
+			FicheVehicule f = Ouvrir(entiere, n, n == "ferrari" ? new Vector3(.36f, .40f, .10f) : new Vector3(.36f, .45f, -.15f), n == "ferrari" ? 1.05f : .93f, n == "ferrari" ? 1.23f : 1.18f, 2.25f, M, n != "ferrari");
+			Vehicule q = new GameObject(n).AddComponent<Vehicule>();
+			q.transform.SetParent(g.transform, false);
+			q.siege = f.siege;
+			q.demi = f.demi;
+			q.toit = f.toit;
+			q.longueur = f.longueur;
+			Poser("Caisse", new Piece { maille = f.caisse, matieres = f.matieresCaisse }, q.transform);
+			q.portiere = new GameObject("Portiere").transform;
+			q.portiere.SetParent(q.transform, false);
+			q.portiere.localPosition = Vehicule.Charniere(f.siege, f.demi);
+			Poser("Porte", new Piece { maille = f.porte, matieres = f.matieresPorte }, q.portiere).transform.localPosition = -q.portiere.localPosition;
+			if (f.interieur) { q.interieur = Poser("Interieur", new Piece { maille = f.interieur, matieres = new[] { f.garniture } }, q.transform); q.interieur.SetActive(false); }
+			q.Solide();
+			v.actuel = q;
+			q.roues = Enumerable.Range(0, 4).Select(i => Poser("Roue " + i, Modeles(n + "_roue_" + i + ".glb", M).Values.First(), q.transform).transform).ToArray();
 			var c = new GameObject("Camera") { tag = "MainCamera" };
 			v.vue = c.AddComponent<Camera>();
 			v.vue.nearClipPlane = .15f;
@@ -530,6 +547,335 @@ namespace SahelRush
 			u.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
 			Dire("voiture : " + n);
 			return v;
+		}
+
+		// ---------- portieres et interieurs : siege du conducteur (repere du jeu) et hauteur du toit, memes places que le jeu
+		static readonly Dictionary<string, (Vector3, float)> Sieges = new Dictionary<string, (Vector3, float)> {
+			["t_taxi"] = (new Vector3(.36f, .56f, .02f), 1.5f), ["t_clando"] = (new Vector3(.36f, .56f, .02f), 1.5f), ["t_cx"] = (new Vector3(.36f, .56f, -.18f), 1.42f), ["t_maz"] = (new Vector3(.36f, .57f, .02f), 1.45f),
+			["t_cita"] = (new Vector3(.36f, .63f, .25f), 1.5f), ["t_prado"] = (new Vector3(.38f, .74f, .15f), 1.9f), ["t_hil"] = (new Vector3(.36f, .78f, .35f), 1.7f), ["t_mini"] = (new Vector3(.36f, .53f, -.05f), 1.42f) };
+
+		struct Coin { public Vector3 v, n; public Color c; public Vector2 a, b, d; }
+		static Coin Entre(in Coin p, in Coin q, float k)
+		{
+			float r = 1 - k;
+			Vector2 M(Vector2 x, Vector2 y) => new Vector2(x.x * r + y.x * k, x.y * r + y.y * k);
+			return new Coin { v = p.v * r + q.v * k, n = (p.n * r + q.n * k).normalized, c = new Color(p.c.r * r + q.c.r * k, p.c.g * r + q.c.g * k, p.c.b * r + q.c.b * k, p.c.a * r + q.c.a * k), a = M(p.a, q.a), b = M(p.b, q.b), d = M(p.d, q.d) };
+		}
+
+		// Coupe le modele le long de la portiere du conducteur : deux pieces aux bords nets.
+		static FicheVehicule Ouvrir(Piece p, string nom, Vector3 s, float demi, float toit, float longueur, Dictionary<string, Material> M, bool garnir)
+		{
+			float ceinture = toit * 0.60f, bas = s.y - 0.27f;
+			if (garnir) // vraie largeur de la carrosserie a la portiere, sans les retroviseurs ni les marchepieds
+			{
+				float large = 0;
+				foreach (Vector3 q in p.maille.vertices) if (q.y > s.y - 0.05f && q.y < ceinture && -q.z < s.z + 0.30f && -q.z > s.z - 0.40f) large = Math.Max(large, q.x);
+				if (large > 0.5f) demi = Math.Min(demi, large);
+			}
+			// dedans : tous positifs. Repere d Unity, l avant est -z
+			Func<Vector3, float>[] plans = {
+				q => q.x - (demi - 0.17f), // sous la ceinture ; au dessus, la vitre penche vers le toit
+				q => s.z + 0.66f + q.z, q => -q.z - (s.z - 0.40f), q => q.y - bas, q => toit - 0.09f - q.y };
+			Func<Vector3, float> penche = q => q.x - (demi - 0.17f - (q.y - ceinture) * 0.60f);
+			Mesh m = p.maille;
+			Vector3[] V = m.vertices, N = m.normals;
+			Color[] C = m.colors;
+			Vector2[] A = m.uv, B = m.uv2, E = m.uv3;
+			int ns = m.subMeshCount;
+			var R = new[] { new List<Coin>(), new List<Coin>() };
+			var T = new[] { new List<int>[ns], new List<int>[ns] };
+			void Ajouter(int ou, int sous, List<Coin> f)
+			{
+				int d = R[ou].Count;
+				R[ou].AddRange(f);
+				for (int i = 2; i < f.Count; ++i) { T[ou][sous].Add(d); T[ou][sous].Add(d + i - 1); T[ou][sous].Add(d + i); }
+			}
+			(List<Coin>, List<Coin>) Couper(List<Coin> f, Func<Vector3, float> g)
+			{
+				var dans = new List<Coin>();
+				var hors = new List<Coin>();
+				for (int i = 0; i < f.Count; ++i)
+				{
+					Coin x = f[i], y = f[(i + 1) % f.Count];
+					float u = g(x.v), w = g(y.v);
+					(u >= 0 ? dans : hors).Add(x);
+					if (u >= 0 != w >= 0) { Coin z = Entre(x, y, u / (u - w)); dans.Add(z); hors.Add(z); }
+				}
+				return (dans, hors);
+			}
+			for (int k = 0; k < ns; ++k)
+			{
+				T[0][k] = new List<int>();
+				T[1][k] = new List<int>();
+				int[] I = m.GetTriangles(k);
+				for (int i = 0; i < I.Length; i += 3)
+				{
+					var t = new List<Coin>();
+					for (int j = 0; j < 3; ++j) { int v = I[i + j]; t.Add(new Coin { v = V[v], n = N[v], c = C.Length > 0 ? C[v] : Color.white, a = A.Length > 0 ? A[v] : default, b = B.Length > 0 ? B[v] : default, d = E.Length > 0 ? E[v] : default }); }
+					var moities = Couper(t, q => q.y - ceinture);
+					foreach (var (f0, haut) in new[] { (moities.Item1, true), (moities.Item2, false) })
+					{
+						List<Coin> reste = f0;
+						for (int j = 0; j < plans.Length && reste.Count > 2; ++j)
+						{
+							var (dans, hors) = Couper(reste, j == 0 && haut ? penche : plans[j]);
+							if (hors.Count > 2) Ajouter(0, k, hors);
+							reste = dans;
+						}
+						if (reste.Count > 2) Ajouter(1, k, reste);
+					}
+				}
+			}
+			Mesh Faire(int ou, string quoi)
+			{
+				List<Coin> L = R[ou];
+				var a = new Mesh { name = nom + "_" + quoi, indexFormat = L.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+				a.SetVertices(L.Select(q => q.v).ToArray());
+				a.SetNormals(L.Select(q => q.n).ToArray());
+				if (C.Length > 0) a.SetColors(L.Select(q => q.c).ToArray());
+				if (A.Length > 0) a.SetUVs(0, L.Select(q => q.a).ToArray());
+				if (B.Length > 0) a.SetUVs(1, L.Select(q => q.b).ToArray());
+				if (E.Length > 0) a.SetUVs(2, L.Select(q => q.d).ToArray());
+				a.subMeshCount = ns;
+				for (int k = 0; k < ns; ++k) a.SetTriangles(T[ou][k].ToArray(), k, false, 0);
+				return Garder(a);
+			}
+			Mesh Garder(Mesh a)
+			{
+				a.RecalculateBounds();
+				string c = D + "/Modeles/ouvrable_" + a.name + ".asset";
+				AssetDatabase.DeleteAsset(c);
+				AssetDatabase.CreateAsset(a, c);
+				return a;
+			}
+			var F = new FicheVehicule { siege = s, demi = demi, toit = toit, longueur = longueur, matieresCaisse = p.matieres, matieresPorte = p.matieres, garniture = M["pneu"] };
+			if (garnir)
+			{
+				// la face interieure de la portiere : panneau, accoudoir, poignee, attaches a la piece
+				var G = new Garniture();
+				float mz = s.z + 0.13f, x = demi - 0.20f;
+				G.Boite(new V3(x, (bas + ceinture) / 2 + 0.01, mz), new V3(0.03, (ceinture - bas) / 2 - 0.03, 0.47), 0.02, Garniture.Gris);
+				G.Boite(new V3(x - 0.04, s.y + 0.10, mz - 0.05), new V3(0.04, 0.03, 0.26), 0.02, Garniture.Noir);
+				G.Boite(new V3(x - 0.03, s.y + 0.22, mz + 0.25), new V3(0.015, 0.015, 0.06), 0.008, Garniture.Metal);
+				Mesh g = G.Maille("garniture");
+				int d0 = R[1].Count;
+				for (int i = 0; i < g.vertices.Length; ++i) R[1].Add(new Coin { v = g.vertices[i], n = g.normals[i], c = g.colors[i] });
+				Array.Resize(ref T[1], ns + 1);
+				Array.Resize(ref T[0], ns + 1);
+				T[0][ns] = new List<int>();
+				T[1][ns] = g.GetTriangles(0).Select(i => i + d0).ToList();
+				int garde = ns;
+				F.caisse = Faire(0, "caisse");
+				if (C.Length == 0) C = new Color[1]; // la garniture est peinte dans les sommets
+				ns = garde + 1;
+				F.porte = Faire(1, "porte");
+				F.matieresPorte = p.matieres.Append(M["pneu"]).ToArray();
+				F.interieur = Garder(Garniture.Habitacle(nom + "_interieur", s, demi, toit));
+			}
+			else { F.caisse = Faire(0, "caisse"); F.porte = Faire(1, "porte"); }
+			if (T[1].Take(p.maille.subMeshCount).Sum(q => q.Count) < 60) Alerte("portiere vide : " + nom);
+			return F;
+		}
+
+		class Garniture // sieges, tableau de bord, volant : formes arrondies, couleur dans les sommets
+		{
+			public static readonly Color Noir = new Color(.012f, .012f, .013f), Gris = new Color(.045f, .043f, .04f), Tissu = new Color(.075f, .07f, .065f), Plafond = new Color(.22f, .21f, .19f), Metal = new Color(.35f, .35f, .36f), Tapis = new Color(.02f, .019f, .018f);
+			readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>();
+			readonly List<Color> C = new List<Color>();
+			readonly List<int> I = new List<int>();
+
+			// toutes les coordonnees : repere du jeu. Chaque face est une grille gonflee sur les bords.
+			public void Boite(V3 c, V3 d, double rayon, Color k, double angleX = 0)
+			{
+				rayon = Math.Min(rayon, Math.Min(d.x, Math.Min(d.y, d.z)) * 0.98);
+				double[] P(double l) => new[] { -l, -l + rayon * 0.3, -l + rayon, l - rayon, l - rayon * 0.3, l };
+				Q4 q = Q4.Axe(new V3(1, 0, 0), angleX);
+				for (int f = 0; f < 6; ++f)
+				{
+					int a = f / 2;
+					double sens = f % 2 == 0 ? 1 : -1;
+					double[] L = { d.x, d.y, d.z }, U = P(L[(a + 1) % 3]), W = P(L[(a + 2) % 3]);
+					int debut = V.Count;
+					foreach (double u in U) foreach (double w in W)
+					{
+						var e = new double[3];
+						e[a] = sens * L[a];
+						e[(a + 1) % 3] = u;
+						e[(a + 2) % 3] = w;
+						var o = new V3(e[0], e[1], e[2]);
+						var coeur = new V3(Outils.Borne(o.x, -d.x + rayon, d.x - rayon), Outils.Borne(o.y, -d.y + rayon, d.y - rayon), Outils.Borne(o.z, -d.z + rayon, d.z - rayon));
+						V3 n = (o - coeur).Norm(), p = coeur + n * rayon;
+						Sommet(c + q * p, q * n, k);
+					}
+					for (int i = 0; i < 5; ++i) for (int j = 0; j < 5; ++j)
+					{
+						int x = debut + i * 6 + j;
+						Quatre(x, x + 1, x + 7, x + 6);
+					}
+				}
+			}
+			void Sommet(V3 p, V3 n, Color k) { V.Add(new Vector3((float)p.x, (float)p.y, (float)-p.z)); N.Add(new Vector3((float)n.x, (float)n.y, (float)-n.z)); C.Add(k); }
+			void Quatre(int a, int b, int c, int d) // dans le sens de la normale
+			{
+				bool bon = Vector3.Dot(Vector3.Cross(V[b] - V[a], V[c] - V[a]), N[a]) + Vector3.Dot(Vector3.Cross(V[c] - V[a], V[d] - V[a]), N[a]) >= 0;
+				foreach (int i in bon ? new[] { a, b, c, a, c, d } : new[] { a, c, b, a, d, c }) I.Add(i);
+			}
+			public void Anneau(V3 c, double R, double r, double angleX, Color k)
+			{
+				Q4 q = Q4.Axe(new V3(1, 0, 0), angleX);
+				int d = V.Count;
+				for (int i = 0; i <= 32; ++i) for (int j = 0; j <= 8; ++j)
+				{
+					double a = i * Math.PI / 16, b = j * Math.PI / 4;
+					var u = new V3(Math.Cos(a), Math.Sin(a), 0);
+					V3 n = u * Math.Cos(b) + new V3(0, 0, Math.Sin(b));
+					Sommet(c + q * (u * R + n * r), q * n, k);
+				}
+				for (int i = 0; i < 32; ++i) for (int j = 0; j < 8; ++j) { int x = d + i * 9 + j; Quatre(x, x + 1, x + 10, x + 9); }
+			}
+			public void Plaque(V3 a, V3 b, V3 c, V3 d, V3 vers, Color k) // face plane tournee vers un point
+			{
+				V3 n = (b - a).Cross(c - a).Norm();
+				if (n.Dot(vers - a) < 0) n *= -1;
+				int e = V.Count;
+				foreach (V3 p in new[] { a, b, c, d }) Sommet(p, n, k);
+				Quatre(e, e + 1, e + 2, e + 3);
+			}
+			public Mesh Maille(string nom)
+			{
+				var a = new Mesh { name = nom, indexFormat = IndexFormat.UInt16 };
+				a.SetVertices(V.ToArray());
+				a.SetNormals(N.ToArray());
+				a.SetColors(C.ToArray());
+				a.subMeshCount = 1;
+				a.SetTriangles(I.ToArray(), 0, false, 0);
+				return a;
+			}
+
+			public static Mesh Habitacle(string nom, Vector3 s, double demi, double toit)
+			{
+				var G = new Garniture();
+				double y = s.y, z = s.z, sol = y - 0.28, ceinture = toit * 0.60, haut = toit - 0.09, m = demi - 0.17, p = m - (haut - ceinture) * 0.62, av = z + 0.78, avh = z + 0.28, ar = z - 1.05, arh = z - 0.85;
+				var c = new V3(0, y + 0.3, z);
+				// plancher, paroi droite, fond, tablier, plafond
+				G.Plaque(new V3(-m, sol, ar), new V3(m, sol, ar), new V3(m, sol, av), new V3(-m, sol, av), c, Tapis);
+				G.Plaque(new V3(-m, sol, ar), new V3(-m, sol, av), new V3(-m, ceinture, av - 0.05), new V3(-m, ceinture, ar), c, Gris);
+				G.Plaque(new V3(-m, ceinture, ar), new V3(-m, ceinture, av - 0.05), new V3(-p, haut, avh), new V3(-p, haut, arh), c, Noir);
+				G.Plaque(new V3(-m, sol, ar), new V3(m, sol, ar), new V3(m, ceinture, ar), new V3(-m, ceinture, ar), c, Gris);
+				G.Plaque(new V3(-m, ceinture, ar), new V3(m, ceinture, ar), new V3(p, haut, arh), new V3(-p, haut, arh), c, Noir);
+				G.Plaque(new V3(-m, sol, av), new V3(m, sol, av), new V3(m, ceinture - 0.05, av), new V3(-m, ceinture - 0.05, av), c, Noir);
+				G.Plaque(new V3(-m, ceinture - 0.05, av), new V3(m, ceinture - 0.05, av), new V3(p, haut, avh), new V3(-p, haut, avh), c, Noir);
+				G.Plaque(new V3(-p, haut, arh), new V3(p, haut, arh), new V3(p, haut, avh), new V3(-p, haut, avh), c, Plafond);
+				// montant arriere, du cote de la portiere : on ne voit pas dans la carrosserie
+				G.Plaque(new V3(m, sol, ar), new V3(m, sol, z - 0.40), new V3(m, ceinture, z - 0.40), new V3(m, ceinture, ar), c, Gris);
+				G.Plaque(new V3(m, ceinture, ar), new V3(m, ceinture, z - 0.40), new V3(p, haut, z - 0.40), new V3(p, haut, arh), c, Noir);
+				foreach (double x in new[] { (double)s.x, -s.x }) // sieges avant
+				{
+					G.Boite(new V3(x, y - 0.17, z + 0.10), new V3(0.23, 0.075, 0.26), 0.055, Tissu, -0.10);
+					foreach (double b in new[] { -0.205, 0.205 }) G.Boite(new V3(x + b, y - 0.13, z + 0.10), new V3(0.035, 0.075, 0.24), 0.03, Gris, -0.10);
+					G.Boite(new V3(x, y + 0.17, z - 0.27), new V3(0.215, 0.31, 0.065), 0.055, Tissu, -0.22);
+					foreach (double b in new[] { -0.20, 0.20 }) G.Boite(new V3(x + b, y + 0.13, z - 0.22), new V3(0.03, 0.22, 0.07), 0.028, Gris, -0.22);
+					G.Boite(new V3(x, y + 0.57, z - 0.37), new V3(0.12, 0.085, 0.045), 0.04, Gris, -0.12);
+				}
+				G.Boite(new V3(0, y - 0.14, z - 0.80), new V3(m - 0.06, 0.08, 0.20), 0.05, Tissu);
+				G.Boite(new V3(0, y + 0.14, z - 0.97), new V3(m - 0.06, 0.24, 0.05), 0.045, Tissu, -0.12);
+				// tableau de bord, compteurs, console, levier, volant
+				double ty = Math.Min(y + 0.20, ceinture - 0.10);
+				G.Boite(new V3(0, ty, z + 0.66), new V3(m - 0.01, 0.10, 0.11), 0.06, Noir);
+				G.Boite(new V3(0, ty - 0.17, z + 0.68), new V3(m - 0.03, 0.09, 0.08), 0.04, Gris);
+				G.Boite(new V3(s.x, ty + 0.10, z + 0.60), new V3(0.17, 0.045, 0.06), 0.04, Noir, 0.2);
+				G.Boite(new V3(0, ty - 0.08, z + 0.58), new V3(0.11, 0.07, 0.02), 0.012, Gris);
+				G.Boite(new V3(0, ty - 0.06, z + 0.565), new V3(0.085, 0.022, 0.01), 0.005, Metal);
+				G.Boite(new V3(0, y - 0.18, z + 0.22), new V3(0.09, 0.09, 0.38), 0.03, Gris);
+				G.Boite(new V3(0, y - 0.02, z + 0.34), new V3(0.012, 0.09, 0.012), 0.01, Metal, -0.15);
+				G.Boite(new V3(0, y + 0.08, z + 0.325), new V3(0.026, 0.03, 0.026), 0.025, Noir);
+				var w = new V3(s.x, y + 0.36, z + 0.43);
+				G.Anneau(w, 0.170, 0.014, 0.42, Noir);
+				G.Boite(w, new V3(0.055, 0.045, 0.022), 0.02, Noir, 0.42);
+				G.Boite(w, new V3(0.16, 0.012, 0.008), 0.007, Gris, 0.42);
+				G.Boite(w + new V3(0, -0.05, 0.10), new V3(0.03, 0.03, 0.12), 0.025, Noir, 0.42);
+				return G.Maille(nom);
+			}
+		}
+
+		static TextAsset FichierGestes()
+		{
+			string a = D + "/gestes.bytes";
+			File.Copy(Path.Combine(Exp, "gens", "gestes.bytes"), Path.Combine(Racine, a), true);
+			AssetDatabase.ImportAsset(a);
+			return AssetDatabase.LoadAssetAtPath<TextAsset>(a);
+		}
+
+		static FicheCorps Corps(string q, Gestes G, Dictionary<string, Material> M) // maillage avec ses os ; voir outils/corps.py
+		{
+			byte[] b = File.ReadAllBytes(Path.Combine(Exp, "gens", q + ".corps"));
+			int l = BitConverter.ToInt32(b, 0), d = 4 + l, no = G.parent.Length;
+			var J = Json.Lire(System.Text.Encoding.UTF8.GetString(b, 4, l));
+			int nv = (int)(double)J["nv"], ni = (int)(double)J["ni"];
+			float F() { float v = BitConverter.ToSingle(b, d); d += 4; return v; }
+			int E() { int v = BitConverter.ToInt32(b, d); d += 4; return v; }
+			var V = new Vector3[nv]; var N = new Vector3[nv]; var U = new Vector2[nv]; var W = new BoneWeight[nv];
+			for (int i = 0; i < nv; ++i) { float x = F(), y = F(); V[i] = new Vector3(x, y, -F()); }
+			for (int i = 0; i < nv; ++i) { float x = F(), y = F(); N[i] = new Vector3(x, y, -F()); }
+			for (int i = 0; i < nv; ++i) { float x = F(); U[i] = new Vector2(x, F()); }
+			for (int i = 0; i < nv; ++i) { W[i].weight0 = F(); W[i].weight1 = F(); W[i].weight2 = F(); W[i].weight3 = F(); }
+			for (int i = 0; i < nv; ++i) { W[i].boneIndex0 = E(); W[i].boneIndex1 = E(); W[i].boneIndex2 = E(); W[i].boneIndex3 = E(); }
+			var B = new float[no, 16];
+			for (int i = 0; i < no; ++i) for (int k = 0; k < 16; ++k) B[i, k] = F();
+			var I = new int[ni];
+			for (int i = 0; i < ni; i += 3) { I[i] = E(); I[i + 2] = E(); I[i + 1] = E(); }
+			var place = new Vector3[no];
+			var attache = new Matrix4x4[no];
+			for (int i = 0; i < no; ++i)
+			{
+				int p = G.parent[i];
+				if (p >= 0)
+				{
+					float x = B[i, 3] - B[p, 3], y = B[i, 7] - B[p, 7], z = B[i, 11] - B[p, 11];
+					place[i] = new Vector3(B[p, 0] * x + B[p, 4] * y + B[p, 8] * z, B[p, 1] * x + B[p, 5] * y + B[p, 9] * z, B[p, 2] * x + B[p, 6] * y + B[p, 10] * z);
+				}
+				// inverse de la pose de repos, axe z retourne
+				Matrix4x4 m = Matrix4x4.identity;
+				for (int r = 0; r < 3; ++r)
+				{
+					float t = 0;
+					for (int c = 0; c < 3; ++c)
+					{
+						float s = (r == 2) != (c == 2) ? -1 : 1;
+						m[r, c] = s * B[i, c * 4 + r];
+						t += B[i, c * 4 + r] * B[i, c * 4 + 3];
+					}
+					m[r, 3] = r == 2 ? t : -t;
+				}
+				attache[i] = m;
+			}
+			var a = new Mesh { name = q + "_corps", indexFormat = IndexFormat.UInt16 };
+			a.SetVertices(V);
+			a.SetNormals(N);
+			a.SetUVs(0, U);
+			a.boneWeights = W;
+			int nos = attache.Length; // l habit : memes attaches que les os qui le portent
+			Array.Resize(ref attache, nos + Tissus.NB);
+			for (int i = 0; i < Tissus.NB; ++i) attache[nos + i] = attache[G.os[Tissus.Os[i]]];
+			a.bindposes = attache;
+			a.subMeshCount = 1;
+			a.SetTriangles(I, 0, false, 0);
+			a.RecalculateBounds();
+			string f = D + "/Modeles/corps_" + q + ".asset";
+			AssetDatabase.DeleteAsset(f);
+			AssetDatabase.CreateAsset(a, f);
+			return new FicheCorps { maille = a, matiere = M[q], jambe = (float)(double)J["jambe"], homme = (bool)J["homme"], place = place };
+		}
+
+		static Joueur PoserHeros(Voiture v, RueVivante r)
+		{
+			var h = new GameObject("Mon personnage").AddComponent<Joueur>();
+			h.voiture = v;
+			h.rue = r;
+			h.gestes = r.gestes;
+			h.corps = r.personnes[0].corps;
+			r.heros = h;
+			return h;
 		}
 
 		// ---------- circulation et passants : demi longueur, demi largeur, m/s, part du trafic (memes parts que le jeu)
@@ -544,18 +890,21 @@ namespace SahelRush
 			var r = new GameObject("Rue vivante").AddComponent<RueVivante>();
 			r.trajets = AssetDatabase.LoadAssetAtPath<TextAsset>(D + "/trajets.json");
 			r.joueur = v;
+			r.gestes = FichierGestes();
+			Gestes G = Gestes.Lire(r.gestes.bytes);
+			r.sieges = ((List<object>)((Dictionary<string, object>)J["objets"])["banc"]).Select(Json.Nombres).Select(e => new Vector4((float)e[0], (float)e[1], (float)e[2], (float)e[3])).ToArray();
 			r.teintes = Couleurs(((Dictionary<string, object>)J["couleurs"])["autos"]).Select(c => new Color(c.x, c.y, c.z, 1)).ToArray();
 			r.autos = Circule.Select(q =>
 			{
 				string f = "objets/" + q.Item1 + ".glb", a = D + "/Modeles/" + f.Replace('/', '_').Replace(".glb", ".asset");
 				Mesh m = AssetDatabase.LoadAssetAtPath<Mesh>(a); // deja garee dans ce quartier
 				Piece p = m ? new Piece { maille = m, matieres = new[] { M.ContainsKey(q.Item1) ? M[q.Item1] : M["objet"] } } : Objet(q.Item1, M);
-				return new RueVivante.FicheAuto { maille = p.maille, matieres = p.matieres, peinte = Fixes.Contains(q.Item1) || q.Item1 == "t_taxi" || q.Item1 == "t_clando" || q.Item1 == "t_ndiaga", modele = new Modele { l = q.Item2, w = q.Item3, vmax = q.Item4, part = q.Item5 } };
+				return new RueVivante.FicheAuto { ouvrable = Sieges.ContainsKey(q.Item1) ? Ouvrir(p, q.Item1, Sieges[q.Item1].Item1, (float)q.Item3 - .02f, Sieges[q.Item1].Item2, (float)q.Item2, M, true) : new FicheVehicule(), maille = p.maille, matieres = p.matieres, peinte = Fixes.Contains(q.Item1) || q.Item1 == "t_taxi" || q.Item1 == "t_clando" || q.Item1 == "t_ndiaga", modele = new Modele { l = q.Item2, w = q.Item3, vmax = q.Item4, part = q.Item5 } };
 			}).ToArray();
 			r.personnes = Json.Lire(File.ReadAllText(Path.Combine(Exp, "gens", "fiche.json"))).Select(q =>
 			{
 				Dictionary<string, Piece> P = Modeles("gens/" + q.Key + ".glb", M);
-				return new RueVivante.Personne { poses = Enumerable.Range(0, 25).Select(k => P[q.Key + "_" + k.ToString("00")].maille).ToArray(), matiere = M[q.Key], pas = (float)(double)((Dictionary<string, object>)q.Value)["pas"] };
+				return new RueVivante.Personne { poses = Enumerable.Range(0, 25).Select(k => P[q.Key + "_" + k.ToString("00")].maille).ToArray(), matiere = M[q.Key], pas = (float)(double)((Dictionary<string, object>)q.Value)["pas"], corps = Corps(q.Key, G, M) };
 			}).ToArray();
 			Dire(r.autos.Length + " vehicules, " + r.personnes.Length + " personnes");
 			return r;

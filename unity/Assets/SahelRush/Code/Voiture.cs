@@ -6,6 +6,9 @@ namespace SahelRush
 {
 	public static class Axes // jeu (x, y, z) -> Unity (x, y, -z)
 	{
+		// hauteur du sol sous un point (repere du jeu), cherchee autour de la hauteur y ; y si rien
+		public static double SolSous(double x, double y, double z) => Physics.Raycast(Vers(new V3(x, y + 0.6, z)), Vector3.down, out RaycastHit h, 1.1f, Sol) ? h.point.y : y;
+
 		public const int Sol = 1 << 8, Murs = 1 << 9; // couches posees par Construire.cs
 		public static Vector3 Vers(V3 v) => new Vector3((float)v.x, (float)v.y, (float)-v.z);
 		public static V3 Depuis(Vector3 v) => new V3(v.x, v.y, -v.z);
@@ -16,10 +19,13 @@ namespace SahelRush
 	[DefaultExecutionOrder(-50)] // avant la circulation
 	public class Voiture : MonoBehaviour
 	{
-		public Transform[] roues;
+		public Vehicule actuel;
+		Transform[] roues => actuel.roues;
 		public Camera vue;
 		public Conduite C { get; private set; }
 		[System.NonSerialized] public double gazForce = -1; // pour les photos automatiques
+		[System.NonSerialized] public bool tenue; // personne au volant
+		[System.NonSerialized] public bool folle; // le conducteur a saute : elle continue seule
 		V3 depart, departAvant;
 		double reste;
 		float cap, images = 60;
@@ -59,6 +65,15 @@ namespace SahelRush
 
 		void LireTouches()
 		{
+			if (tenue)
+			{
+				C.gaz = C.frein = C.volant = 0;
+				C.frein_main = !folle;
+				C.frein = folle ? 0.12 : 0;
+				if (folle && C.vit.Len() < 1.5) folle = false;
+				C.veut_nitro = false;
+				return;
+			}
 			C.gaz = T(KeyCode.UpArrow, KeyCode.Z, KeyCode.W, KeyCode.JoystickButton0);
 			C.frein = T(KeyCode.DownArrow, KeyCode.S, KeyCode.JoystickButton2);
 			float manche = Input.GetAxisRaw("Horizontal"); // manette
@@ -74,11 +89,29 @@ namespace SahelRush
 				else C.frein = 1;
 			}
 			if (gazForce >= 0) C.gaz = gazForce;
-			if (Input.GetKeyDown(KeyCode.R) || Input.GetKeyDown(KeyCode.JoystickButton3)) Revenir();
+			if (Input.GetKeyDown(KeyCode.R) || Input.GetKeyDown(KeyCode.JoystickButton6)) Revenir();
 		}
 
 		public void Revenir() { C.Placer(depart, departAvant); cap = Cap(); }
 		public void Poser(V3 p, V3 avant) { C.Placer(p, avant); cap = Cap(); }
+
+		public void Prendre(Vehicule v, V3 p, V3 avant) // change de voiture ; l ancienne reste ou elle est
+		{
+			if (actuel != v)
+			{
+				actuel.transform.SetParent(null, true);
+				actuel.choc.enabled = true;
+				actuel.Ouvrir(0);
+				actuel = v;
+				v.choc.enabled = false;
+			}
+			C.Placer(p, avant);
+			cap = Cap();
+			transform.SetPositionAndRotation(Axes.Vers(p), Axes.Rotation(C.B.z, C.B.y));
+			v.transform.SetParent(transform, false);
+			v.transform.localPosition = Vector3.zero;
+			v.transform.localRotation = Quaternion.identity;
+		}
 
 		void Murs(V3 avant)
 		{
@@ -106,7 +139,7 @@ namespace SahelRush
 			}
 		}
 
-		public Boite Place() => new Boite(new P2(C.pos.x, C.pos.z), new P2(C.B.z.x, C.B.z.z).Norm(), 2.25, 1.0);
+		public Boite Place() => new Boite(new P2(C.pos.x, C.pos.z), new P2(C.B.z.x, C.B.z.z).Norm(), actuel.longueur, actuel.demi);
 		public P2 VitesseSol() => new P2(C.vit.x, C.vit.z);
 		public void Choc(P2 n, double trop)
 		{
@@ -146,7 +179,7 @@ namespace SahelRush
 				roues[i].localPosition = Axes.Vers(r.p + new V3(0, r.c - 0.115, 0));
 				roues[i].localRotation = Axes.Rotation(Outils.Tourner(z, x, r.angle), Outils.Tourner(haut, x, r.angle));
 			}
-			if (!vue || !vue.enabled) return;
+			if (!vue || !vue.enabled || tenue) return;
 			// camera : derriere, un peu au dessus, sans entrer dans les murs
 			float v = (float)C.Vitesse();
 			cap = Mathf.LerpAngle(cap, Cap(), 1 - Mathf.Exp(-5 * dt));
@@ -160,7 +193,7 @@ namespace SahelRush
 
 		void OnGUI()
 		{
-			if (!vue || !vue.enabled) return;
+			if (!vue || !vue.enabled || tenue) return;
 			style ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.LowerRight };
 			style.fontSize = Screen.height / 22;
 			string t = Mathf.RoundToInt(Mathf.Abs((float)C.Vitesse()) * 3.6f) + " km/h\nnitro " + Mathf.RoundToInt((float)C.nitro * 100) + " %\n" + Mathf.RoundToInt(images) + " images/s";

@@ -13,6 +13,7 @@ namespace SahelRush
 	{
 		public Voiture voiture;
 		public RueVivante rue;
+		public Joueur heros;
 		string dossier;
 		readonly List<string> bilan = new List<string>();
 
@@ -61,6 +62,25 @@ namespace SahelRush
 			yield return Photo("2-conduite");
 			yield return Mesure("conduite", 3);
 			voiture.gazForce = 0;
+			yield return new WaitForSecondsRealtime(4);
+			voiture.Poser(voiture.C.pos, voiture.C.B.z); // arretee net
+			yield return new WaitForSecondsRealtime(1);
+			heros.Bouton();
+			yield return new WaitForSecondsRealtime(1.5f);
+			yield return Photo("descend");
+			yield return new WaitForSecondsRealtime(3);
+			heros.essai = voiture.C.B.z * 1.5;
+			yield return new WaitForSecondsRealtime(2);
+			yield return Photo("marche");
+			heros.essai = voiture.C.B.z * -4.5;
+			yield return new WaitForSecondsRealtime(1);
+			yield return Photo("court");
+			yield return Mesure("a pied", 1);
+			heros.essai = null;
+			yield return new WaitForSecondsRealtime(0.5f);
+			heros.Bouton();
+			for (int k = 0; k < 600 && heros.H.etat != Heros.Etat.Volant; ++k) { if (k == 300) yield return Photo("monte"); yield return null; }
+			bilan.Add("remonte dans la voiture : " + (heros.H.etat == Heros.Etat.Volant ? "oui" : "NON, " + heros.H.etat));
 			// au niveau des yeux, sur le bord des rues les plus longues
 			Plan P = rue.Vie.plan;
 			var choisies = new List<P2>();

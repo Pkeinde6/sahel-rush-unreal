@@ -142,7 +142,14 @@ namespace Sahel
 		public int qui, chemin = -1;
 		public double s, sens = 1, v, allure = 1.2, cote, taille = 1, phase, cap, pose;
 		public P2 ecart, pos;
+		public string geste = "debout"; // ce qu il fait quand il ne marche pas
+		public Passant ami; // ils se parlent : le premier place le second
+		public bool second, assis;
+		public int siege = -1;
+		public double haut, vite; // haut : sol sous le banc ; vite : vitesse reelle
 	}
+
+	public struct Siege { public P2 pos; public double cap, y; }
 
 	public class Rue
 	{
@@ -154,6 +161,8 @@ namespace Sahel
 		int[] tenus = new int[0]; // carrefour -> voiture qui passe, -1 si libre
 		public Boite joueur;
 		public P2 vit_joueur;
+		public readonly List<Boite> garees = new List<Boite>(); // voitures laissees par le joueur
+		public readonly List<Siege> sieges = new List<Siege>();
 		public double proche = 60, loin = 230, loin_gens = 150;
 		public int renvois, coinces;
 		public uint graine = 4177;
@@ -188,8 +197,26 @@ namespace Sahel
 				g.allure = Hasard() < 0.18 ? 0 : 1.0 + 0.45 * Hasard(); // certains attendent
 				g.cote = 0.15 + 0.25 * Hasard();
 				g.phase = Hasard();
-				Naitre(g, 6);
 			}
+			for (int i = 0; i < gens.Count; ++i) // que font ceux qui attendent
+			{
+				Passant g = gens[i];
+				if (g.allure > 0 || g.ami != null) continue;
+				double h = Hasard();
+				if (h < 0.55 && i + 1 < gens.Count && gens[i + 1].ami == null)
+				{
+					Passant b = gens[i + 1];
+					b.allure = 0;
+					b.second = true;
+					b.ami = g;
+					g.ami = b;
+					g.geste = "parle";
+					b.geste = "discute";
+				}
+				else if (h < 0.8) g.geste = "telephone";
+				else if (sieges.Count > 0) { g.geste = "assis"; g.assis = true; }
+			}
+			foreach (Passant g in gens) if (!g.second) Naitre(g, 6);
 		}
 
 		// ---------- voitures
@@ -293,6 +320,7 @@ namespace Sahel
 			foreach (Auto b in autos)
 				if (b != a && b.file >= 0) Devant(a, M, nez, vue, BoiteDe(b), b.v, ref libre, ref vd);
 			Devant(a, M, nez, vue, joueur, vit_joueur.Dot(joueur.av), ref libre, ref vd);
+			foreach (Boite ga in garees) Devant(a, M, nez, vue, ga, 0, ref libre, ref vd);
 			foreach (Passant g in gens)
 				if ((g.pos - a.pos).Len() < vue + 4) Devant(a, M, nez, vue, new Boite(g.pos, new P2(0, 1), 0.3, 0.3), 0, ref libre, ref vd);
 			// carrefours : une voiture a la fois, et seulement si la sortie est degagee
@@ -373,6 +401,15 @@ namespace Sahel
 			return r;
 		}
 
+		public void Prise(int i) // le joueur a pris cette voiture : une autre arrive plus loin
+		{
+			Lacher(i);
+			autos[i].arret = 0;
+			autos[i].v = 0;
+			autos[i].pousse = autos[i].ecart = default;
+			Naitre(autos[i], proche);
+		}
+
 		public void Percuter(int i, P2 n, double force) // force : vitesse du choc, m/s
 		{
 			Auto a = autos[i];
@@ -382,8 +419,32 @@ namespace Sahel
 		}
 
 		// ---------- passants
+		bool Asseoir(Passant g, double loin_du_joueur) // sur un vrai banc, libre
+		{
+			g.siege = -1;
+			for (int e = 0; e < 40; ++e)
+			{
+				int c = Math.Min((int)(Hasard() * sieges.Count), sieges.Count - 1);
+				double d = (sieges[c].pos - joueur.c).Len();
+				bool libre = d >= loin_du_joueur && d <= loin_gens;
+				foreach (Passant b in gens) if (b != g && b.siege == c) libre = false;
+				if (!libre) continue;
+				g.siege = c;
+				g.chemin = 0;
+				g.pos = sieges[c].pos;
+				g.cap = sieges[c].cap;
+				g.haut = sieges[c].y;
+				return true;
+			}
+			g.chemin = -1;
+			g.pos = new P2(1e6, 1e6);
+			return false;
+		}
+
 		bool Naitre(Passant g, double loin_du_joueur)
 		{
+			if (g.assis) return Asseoir(g, loin_du_joueur);
+			if (g.second) return false; // son ami le place
 			for (int e = 0; e < 60; ++e)
 			{
 				int c = Math.Min((int)(Hasard() * plan.trottoirs.Count), plan.trottoirs.Count - 1);
@@ -404,16 +465,37 @@ namespace Sahel
 				g.pos = p;
 				g.cap = Math.Atan2(av.x * g.sens, av.z * g.sens);
 				if (g.allure == 0) g.cap = Hasard() * 6.283;
+				if (g.ami != null) // face a face, a 0,9 m
+				{
+					if (s > t.Longueur - 1.6) { g.chemin = -1; continue; }
+					Passant b = g.ami;
+					b.chemin = c;
+					b.s = s + 0.9;
+					b.sens = 1;
+					b.ecart = default;
+					b.pos = t.A(b.s);
+					P2 f = b.pos - p;
+					g.cap = Math.Atan2(f.x, f.z);
+					b.cap = Math.Atan2(-f.x, -f.z);
+				}
 				return true;
 			}
 			g.chemin = -1;
 			g.pos = new P2(1e6, 1e6);
+			if (g.ami != null) { g.ami.chemin = -1; g.ami.pos = g.pos; }
 			return false;
 		}
 
 		void Avancer(Passant g, double dt)
 		{
 			if (g.chemin < 0) { Naitre(g, proche); return; }
+			if (g.assis)
+			{
+				g.pose = -1;
+				g.vite = 0;
+				if ((g.pos - joueur.c).Len() > loin_gens * 1.2) Naitre(g, proche);
+				return;
+			}
 			Trace t = plan.trottoirs[g.chemin];
 			P2 avant = g.pos;
 			// la voiture du joueur arrive sur lui : il se jette de cote
@@ -465,8 +547,11 @@ namespace Sahel
 			g.pos = (p1 + p0) * 0.5 + b1 + g.ecart;
 			double trop = Boite.Contact(new Boite(g.pos, new P2(0, 1), 0.25, 0.25), joueur, out P2 n); // jamais dans la voiture
 			if (trop > 0) { g.pos += n * trop; g.ecart += n * trop; }
+			foreach (Boite ga in garees)
+				if ((trop = Boite.Contact(new Boite(g.pos, new P2(0, 1), 0.25, 0.25), ga, out n)) > 0) { g.pos += n * trop; g.ecart += n * trop; }
 			// les pieds ne glissent pas : la pose suit la distance parcourue
 			double fait = Math.Min((g.pos - avant).Len(), 0.3);
+			g.vite += (fait / Math.Max(dt, 1e-4) - g.vite) * Math.Min(1, dt * 10);
 			g.phase += fait / (pas[g.qui] * g.taille);
 			g.phase -= Math.Floor(g.phase);
 			g.pose = fait < 0.15 * dt ? -1 : g.phase;
