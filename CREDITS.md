@@ -36,3 +36,9 @@ Les noms et les formes des véhicules appartiennent à leurs constructeurs.
 ## Passants
 
 Microsoft Rocketbox Avatar Library, licence MIT : export/gens/LICENCE-ROCKETBOX.txt. Tenues reteintes et poses de marche reprises du jeu.
+
+## Lieux réels et photos de rue
+
+- Commerces, stations-service, garages et rues (`styles/`) : © les contributeurs d'OpenStreetMap, licence ODbL. https://www.openstreetmap.org/copyright
+- Photos de rue regardées pour les couleurs, les murs et le sol : Panoramax, CC BY-SA 4.0, contributeurs overflorian, NicoB1212 et tbo47. Aucune photo n'est copiée dans le jeu.
+- Les noms peints sur les devantures sont inventés.

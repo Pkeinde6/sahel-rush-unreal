@@ -383,8 +383,9 @@ namespace SahelRush
 			Dire(total + " morceaux de facade en " + Q.lots.Count + " lots");
 		}
 
-		static readonly HashSet<string> Fixes = new HashSet<string> { "t_tata", "t_ddd", "carrapide2", "m_tissus", "m_fruits", "m_poisson" }; // deja peints
-		static readonly HashSet<string> SansChoc = new HashSet<string> { "m_bache", "massif", "bougain", "bougain2", "laurier", "haie" };
+		static readonly HashSet<string> Fixes = new HashSet<string> { "t_tata", "t_ddd", "carrapide2", "m_tissus", "m_fruits", "m_poisson", "kiosque", "station", "abri_terminus", "racines0", "racines1", "racines2" }; // deja peints
+		static readonly HashSet<string> SansChoc = new HashSet<string> { "m_bache", "massif", "bougain", "bougain2", "laurier", "haie", "racines0", "racines1", "racines2" };
+		static readonly HashSet<string> Creux = new HashSet<string> { "station", "abri_terminus" }; // on passe dessous
 
 		static double[] PoseObjet(double[] e) // x, y, z, angle, taille, variante
 		{
@@ -412,6 +413,7 @@ namespace SahelRush
 				bool auto = n.StartsWith("t_") || n.StartsWith("carr");
 				if (!deja.ContainsKey(g)) deja[g] = Objet(g, M);
 				Piece p = deja[g];
+				Mesh legere = File.Exists(Path.Combine(Exp, "objets", "loin_" + g + ".glb")) ? Objet("loin_" + g, M).maille : null;
 				var sans = new HashSet<int>(oter.ContainsKey(n) ? Json.Nombres(oter[n]).Select(x => (int)x) : new int[0]);
 				Vector4[] C = couleurs[auto ? "autos" : couleurs.ContainsKey(g) ? g : "stands"];
 				Bounds b = p.maille.bounds;
@@ -425,6 +427,7 @@ namespace SahelRush
 					{
 						var morceau = L.Skip(i).Take(ParLot).ToList();
 						Q.lots.Add(NouveauLot(p, morceau.Select(x => Pose(PoseObjet(x.e))).ToList(), morceau.Select(x => Fixes.Contains(n) ? Vector4.one : C[(int)x.e[5] % 1200 % C.Length]).ToList(), null, loin, -1));
+						Q.lots[Q.lots.Count - 1].legere = legere;
 						total += morceau.Count;
 					}
 					if (SansChoc.Contains(g)) continue;
@@ -435,13 +438,14 @@ namespace SahelRush
 						c.transform.SetParent(pere, false);
 						c.transform.SetPositionAndRotation(m.GetColumn(3), Quaternion.LookRotation(m.GetColumn(2), m.GetColumn(1)));
 						c.transform.localScale = Vector3.one * (float)x.e[4];
-						if (grand && !auto) // tronc ou poteau
+						if (grand && !auto && !Creux.Contains(n)) // tronc ou poteau
 						{
 							var t = c.AddComponent<CapsuleCollider>();
 							t.radius = arbre ? 0.22f : 0.12f;
 							t.height = 4;
 							t.center = new Vector3(0, 2, 0);
 						}
+						else if (Creux.Contains(n)) c.AddComponent<MeshCollider>().sharedMesh = p.maille;
 						else
 						{
 							var t = c.AddComponent<BoxCollider>();

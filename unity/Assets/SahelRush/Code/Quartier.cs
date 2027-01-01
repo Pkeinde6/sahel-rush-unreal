@@ -9,6 +9,7 @@ namespace SahelRush
 	public class Lot // un modele, plusieurs fois dans le meme bloc de 64 m
 	{
 		public Mesh maille;
+		public Mesh legere; // arbres : la meme chose en leger, des 55 m
 		public Material[] matieres;
 		public Matrix4x4[] poses;
 		public Vector4[] teintes, fers; // couleur et hauteur du sol ; couleur des fers

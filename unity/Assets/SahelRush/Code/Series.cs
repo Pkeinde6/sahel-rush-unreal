@@ -67,10 +67,11 @@ namespace SahelRush
 					receiveShadows = true,
 					shadowCastingMode = d > 140 ? ShadowCastingMode.Off : vu ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly,
 				};
+				Mesh m = l.legere && d > (Application.isMobilePlatform ? 20 : 55) ? l.legere : l.maille;
 				for (int s = 0; s < l.matieres.Length; ++s)
 				{
 					r.material = l.matieres[s];
-					Graphics.RenderMeshInstanced(r, l.maille, s, l.poses);
+					Graphics.RenderMeshInstanced(r, m, s, l.poses);
 					++Ordres;
 				}
 			}
