@@ -35,7 +35,8 @@ jb = lambda p: np.linalg.norm(p[0] - p[1]) + np.linalg.norm(p[1] - p[2]); rap = 
 for i, s in enumerate(nom):
     p = par[i]; k = COR.get(s)
     if k in G:
-        if s in SUITE: A[s] = vers(T[nom.index(SUITE[s])] - T[i], pos(COR[SUITE[s]]) - pos(k))
+        if s.endswith('Foot'): pl = np.array([1, 0, 1]); A[s] = vers((T[nom.index(SUITE[s])] - T[i]) * pl, (pos(COR[SUITE[s]]) - pos(k)) * pl); f = (T[nom.index(SUITE[s])] - T[i]) * pl; f /= np.linalg.norm(f); M0 = G[k][0][0] @ A[s]; A[s] = A[s] @ vers(f, M0.T @ ((M0 @ f) * pl)) # semelle a plat au repos des deux cotes : on tourne sans pencher
+        elif s in SUITE: A[s] = vers(T[nom.index(SUITE[s])] - T[i], pos(COR[SUITE[s]]) - pos(k))
         elif s.endswith('Hand'): A[s] = A[s[:-4] + 'ForeArm']
         elif s.endswith('ToeBase'): A[s] = A[s[:-7] + 'Foot']
         else: A[s] = np.eye(3)
